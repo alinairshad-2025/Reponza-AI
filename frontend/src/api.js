@@ -11,7 +11,9 @@ async function request(path, options = {}) {
   let res;
   try {
     res = await fetch(`${BASE}${path}`, options);
-  } catch {
+  } catch (e) {
+    if (e?.name === "AbortError") throw e; // the user pressed Stop
+
     throw new ApiError(
       `Cannot reach the backend at ${BASE}. Start it with: uvicorn app.main:app --reload --port 8000`,
       0
@@ -48,5 +50,5 @@ export const api = {
   file: (id, path) => request(`/api/projects/${id}/file?path=${encodeURIComponent(path)}`),
   startIndex: (id) => request(`/api/projects/${id}/index`, { method: "POST" }),
   indexStatus: (id) => request(`/api/projects/${id}/index/status`),
-  ask: (id, question) => request(`/api/projects/${id}/ask`, json("POST", { question })),
+  ask: (id, question, signal) => request(`/api/projects/${id}/ask`, { ...json("POST", { question }), signal }),
 };
