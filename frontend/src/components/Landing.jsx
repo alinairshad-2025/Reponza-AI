@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Matter from "matter-js";
 import Mascot from "./Mascot.jsx";
+import PhysicsClock from "./PhysicsClock.jsx";
 
 // Small letter tiles for the languages Reponza deals with (own simple tiles, not the official logos).
 const LANGS = [
@@ -154,9 +155,9 @@ function LanguageMarquee() {
 }
 
 const STEPS = [
-  { n: "01", title: "Paste a repo", text: "Give a public GitHub link or drop a ZIP. Reponza reads the files and gets ready." },
-  { n: "02", title: "Ask anything", text: "“Who can add a book?” “Where is login handled?” Ask like you would ask a senior." },
-  { n: "03", title: "Check the proof", text: "Every sentence points to exact lines in the code, so you can see it for yourself." },
+  { n: "01", title: "Paste a repo", text: "Give a public GitHub link or drop a ZIP. Reponza reads the files and gets ready.", k: -6, spin: -22 },
+  { n: "02", title: "Ask anything", text: "“Who can add a book?” “Where is login handled?” Ask like you would ask a senior.", k: 4, spin: 14 },
+  { n: "03", title: "Check the proof", text: "Every sentence points to exact lines in the code, so you can see it for yourself.", k: -4, spin: 24 },
 ];
 
 // Keycaps that spell "REPONZA AI". --r = tilt, --y = lift, --c1/--c2 = the tint of the key's edge.
@@ -320,6 +321,53 @@ function KeysStage() {
   );
 }
 
+// "How it works": the three step cards drop in one after the other, hold for a moment, fall away,
+// and a Get started button takes their place. It replays every time the section scrolls back into view.
+function StepsStack({ onEnter }) {
+  const stageRef = useRef(null);
+  const phaseRef = useRef("idle");
+  const [phase, setPhase] = useState("idle"); // idle | stack | fall | cta | static
+  useEffect(() => {
+    const el = stageRef.current;
+    const reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!el || reduced || !("IntersectionObserver" in window)) { setPhase("static"); return undefined; }
+    let timers = [];
+    const go = (p) => { phaseRef.current = p; setPhase(p); };
+    const clear = () => { timers.forEach(clearTimeout); timers = []; };
+    const io = new IntersectionObserver(([e]) => {
+      if (e.intersectionRatio >= 0.45 && phaseRef.current === "idle") {
+        go("stack");
+        timers.push(setTimeout(() => go("fall"), 3800), setTimeout(() => go("cta"), 4900));
+      } else if (e.intersectionRatio === 0 && phaseRef.current !== "idle") { clear(); go("idle"); }
+    }, { threshold: [0, 0.45] });
+    io.observe(el);
+    return () => { io.disconnect(); clear(); };
+  }, []);
+
+  return (
+    <section id="how" className="lp-section">
+      <p className="lp-label">How it works</p>
+      <h2 className="lp-h2">Three steps. <br />No digging.</h2>
+      <div ref={stageRef} className={`lp-stack is-${phase}`}>
+        {STEPS.map((s, i) => (
+          <article key={s.n} className="lp-scard" style={{ "--i": i, "--k": s.k, "--spin": s.spin }}>
+            <span className="lp-snum">{s.n}</span>
+            <h3>{s.title}</h3>
+            <p>{s.text}</p>
+          </article>
+        ))}
+        <div className="lp-getwrap">
+          <p className="lp-getline">Your first question is one paste away.</p>
+          <button type="button" className="lp-get" onClick={() => onEnter("signup")}>
+            <span className="lp-get-mark" aria-hidden="true"><Mascot size={40} /></span>
+            <span className="lp-get-text"><b>Get started</b><small>Open Reponza and ask your first question</small></span>
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 const LEVELS = [
   { tone: "high", label: "High confidence", text: "The code says it directly. The lines are right there." },
   { tone: "medium", label: "Medium confidence", text: "It follows from the code, but nothing states it outright." },
@@ -366,6 +414,7 @@ export default function Landing({ onEnter, theme, onToggleTheme }) {
                 <a className="lp-btn lp-line lp-big" href="#how">See how it works</a>
               </div>
             </div>
+            <PhysicsClock />
           </div>
         </section>
 
@@ -373,19 +422,7 @@ export default function Landing({ onEnter, theme, onToggleTheme }) {
 
         <LanguageMarquee />
 
-        <section id="how" className="lp-section">
-          <p className="lp-label">How it works</p>
-          <h2 className="lp-h2">Three steps. <br />No digging.</h2>
-          <div className="lp-cards">
-            {STEPS.map((s) => (
-              <article key={s.n} className="lp-card">
-                <span className="lp-num">{s.n}</span>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
+        <StepsStack onEnter={onEnter} />
 
         <section id="trust" className="lp-section">
           <p className="lp-label">Honest answers</p>

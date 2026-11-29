@@ -22,6 +22,14 @@ describe("Landing", () => {
     expect(screen.getByRole("button", { name: /play the language strip/i }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("shows the three steps and a Get started button that opens the app", async () => {
+    const onEnter = vi.fn();
+    render(<Landing onEnter={onEnter} theme="light" onToggleTheme={() => {}} />);
+    expect(screen.getByRole("heading", { level: 3, name: "Paste a repo" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /Get started/ }));
+    expect(onEnter).toHaveBeenCalledWith("signup");
+  });
+
   it("has the big letters for the end of the page", () => {
     render(<Landing onEnter={() => {}} theme="light" onToggleTheme={() => {}} />);
     expect(screen.getByRole("img", { name: /R E P O N Z A A I/ })).toBeTruthy();

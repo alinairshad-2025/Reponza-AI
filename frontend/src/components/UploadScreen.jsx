@@ -6,6 +6,8 @@ import Icon, { IconButton } from "./Icons.jsx";
 import { Marker, MarkerProgress, Wordmark } from "./Brand.jsx";
 
 const GITHUB_RE = /^https:\/\/github\.com\/[^/\s]+\/[^/\s]+/;
+// Small public repositories to try (fills the box, nothing is opened until the person presses Open).
+const EXAMPLES = ["pallets/itsdangerous", "pallets/markupsafe", "expressjs/cors"];
 const repoName = (url) => url.replace(/\/+$/, "").split("/").pop().replace(/\.git$/, "");
 
 export default function UploadScreen({ onCreated, notice, theme, onToggleTheme }) {
@@ -15,7 +17,9 @@ export default function UploadScreen({ onCreated, notice, theme, onToggleTheme }
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const [recent, setRecent] = useState(getRecent);
+  const [collapsed, setCollapsed] = useState(false);
   const fileInput = useRef(null);
+  const urlInput = useRef(null);
 
   async function run(message, name, job) {
     setError("");
@@ -51,20 +55,63 @@ export default function UploadScreen({ onCreated, notice, theme, onToggleTheme }
   const mood = error ? "oops" : busy ? "reading" : "happy";
   const bubble = error ? "Hmm, that didn't work." : busy ? "Give me a second…" : "Hi, I'm Panda.";
 
-  return (
-    <main className="welcome">
-      <header className="welcome-top">
-        <div className="brand"><Mascot head size={30} /><Wordmark /></div>
-        <IconButton icon={theme === "dark" ? "sun" : "moon"} label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={onToggleTheme} />
-      </header>
+  const modeTabs = (
+    <div className="segmented" role="tablist" aria-label="How to open a project">
+      <button type="button" role="tab" aria-selected={mode === "github"} className={mode === "github" ? "on" : ""} onClick={() => setMode("github")}>
+        <Icon name="link" />GitHub link
+      </button>
+      <button type="button" role="tab" aria-selected={mode === "zip"} className={mode === "zip" ? "on" : ""} onClick={() => setMode("zip")}>
+        <Icon name="upload" />ZIP file
+      </button>
+    </div>
+  );
 
-      <div className="welcome-grid">
-        <section className="welcome-main" aria-busy={Boolean(busy)}>
-          <div className="hero">
-            <Mascot mood={mood} size={132} look title="Panda, your guide" />
+  return (
+    <main className={`home${collapsed ? " is-collapsed" : ""}`}>
+      <aside className="home-side" aria-label="Projects">
+        <div className="home-brand"><Mascot head size={30} /><span className="side-label"><Wordmark /></span></div>
+        <button type="button" className="side-item on" onClick={() => { setMode("github"); setTimeout(() => urlInput.current?.focus(), 0); }}>
+          <Icon name="plus" /><span className="side-label">New project</span>
+        </button>
+
+        {recent.length > 0 ? (
+          <section className="recent" aria-label="Recent projects">
+            <h2>Pick up where you left off</h2>
+            <ul>
+              {recent.map((r) => (
+                <li key={r.id}>
+                  <button type="button" className="recent-open" onClick={() => onCreated(r.id, r.name)}>
+                    <Icon name="repo" /><span className="recent-name">{r.name}</span><span className="recent-time">{timeAgo(r.at)}</span>
+                  </button>
+                  <button type="button" className="recent-forget" aria-label={`Remove ${r.name} from the list`}
+                          onClick={() => setRecent(removeRecent(r.id))}><Icon name="x" size={14} /></button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <div className="side-empty"><b>No projects yet</b>Open a repository on the right to start your first one.</div>
+        )}
+
+        <div className="side-foot">
+          <button type="button" className="side-item" aria-expanded={!collapsed} onClick={() => setCollapsed((c) => !c)}>
+            <Icon name="panelLeft" /><span className="side-label">Collapse</span>
+          </button>
+          <div className="side-user"><Mascot head size={28} /><span className="side-label"><b>Guest</b><small>Not signed in</small></span></div>
+        </div>
+      </aside>
+
+      <section className="home-main" aria-busy={Boolean(busy)}>
+        <header className="home-top">
+          <div className="home-top-brand"><Mascot head size={28} /><Wordmark /></div>
+          <IconButton icon={theme === "dark" ? "sun" : "moon"} label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={onToggleTheme} />
+        </header>
+
+        <div className="home-center">
+          <div className="home-hero">
+            <Mascot mood={mood} size={110} look title="Panda, your guide" />
             <p className="bubble" role="status">{bubble}</p>
           </div>
-          <p className="eyebrow">Codebase explainer<i className="cursor" aria-hidden="true" /></p>
           <h1>Read someone else’s code without <Marker>getting lost</Marker>.</h1>
           <p className="lead">
             Give me a GitHub link or a ZIP and ask anything about it. I’ll point to the exact lines my answer came from, and tell you how sure I am.
@@ -73,35 +120,34 @@ export default function UploadScreen({ onCreated, notice, theme, onToggleTheme }
           {notice && <p className="banner banner-info" role="status">{notice}</p>}
           {error && <p className="banner banner-error" role="alert">{error}</p>}
 
-          <div className="segmented" role="tablist" aria-label="How to open a project">
-            <button type="button" role="tab" aria-selected={mode === "github"} className={mode === "github" ? "on" : ""} onClick={() => setMode("github")}>
-              <Icon name="link" />GitHub link
-            </button>
-            <button type="button" role="tab" aria-selected={mode === "zip"} className={mode === "zip" ? "on" : ""} onClick={() => setMode("zip")}>
-              <Icon name="upload" />ZIP file
-            </button>
+          <div className="composer-home">
+            {mode === "github" ? (
+              <form onSubmit={submitUrl}>
+                <label htmlFor="repo-url" className="sr-only">GitHub repository</label>
+                <input id="repo-url" ref={urlInput} type="url" placeholder="Paste a public GitHub link, like https://github.com/user/repo" value={url}
+                       onChange={(e) => setUrl(e.target.value)} disabled={Boolean(busy)} autoComplete="off" spellCheck="false" />
+                <div className="composer-foot">
+                  {modeTabs}
+                  <button className="btn btn-primary" type="submit" disabled={Boolean(busy)}>Open repository</button>
+                </div>
+              </form>
+            ) : (
+              <div>
+                <div
+                  className={`dropzone${dragging ? " dropzone-on" : ""}`}
+                  onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => { e.preventDefault(); setDragging(false); if (!busy) submitZip(e.dataTransfer.files?.[0]); }}
+                >
+                  <p>Drop a ZIP of your project here</p>
+                  <button className="btn" type="button" disabled={Boolean(busy)} onClick={() => fileInput.current?.click()}>Choose a ZIP file</button>
+                  <input ref={fileInput} type="file" accept=".zip,application/zip" hidden aria-label="ZIP file"
+                         onChange={(e) => { submitZip(e.target.files?.[0]); e.target.value = ""; }} />
+                </div>
+                <div className="composer-foot">{modeTabs}</div>
+              </div>
+            )}
           </div>
-
-          {mode === "github" ? (
-            <form className="open-form" onSubmit={submitUrl}>
-              <label htmlFor="repo-url" className="sr-only">GitHub repository</label>
-              <input id="repo-url" type="url" placeholder="https://github.com/user/repo" value={url}
-                     onChange={(e) => setUrl(e.target.value)} disabled={Boolean(busy)} autoComplete="off" spellCheck="false" />
-              <button className="btn btn-primary" type="submit" disabled={Boolean(busy)}>Open repository</button>
-            </form>
-          ) : (
-            <div
-              className={`dropzone${dragging ? " dropzone-on" : ""}`}
-              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(e) => { e.preventDefault(); setDragging(false); if (!busy) submitZip(e.dataTransfer.files?.[0]); }}
-            >
-              <p>Drop a ZIP of your project here</p>
-              <button className="btn" type="button" disabled={Boolean(busy)} onClick={() => fileInput.current?.click()}>Choose a ZIP file</button>
-              <input ref={fileInput} type="file" accept=".zip,application/zip" hidden aria-label="ZIP file"
-                     onChange={(e) => { submitZip(e.target.files?.[0]); e.target.value = ""; }} />
-            </div>
-          )}
 
           {busy && (
             <div className="progress" role="status">
@@ -110,47 +156,20 @@ export default function UploadScreen({ onCreated, notice, theme, onToggleTheme }
             </div>
           )}
 
-          {recent.length > 0 && (
-            <section className="recent" aria-label="Recent projects">
-              <h2>Pick up where you left off</h2>
-              <ul>
-                {recent.map((r) => (
-                  <li key={r.id}>
-                    <button type="button" className="recent-open" onClick={() => onCreated(r.id, r.name)}>
-                      <Icon name="repo" /><span className="recent-name">{r.name}</span><span className="recent-time">{timeAgo(r.at)}</span>
-                    </button>
-                    <button type="button" className="recent-forget" aria-label={`Remove ${r.name} from the list`}
-                            onClick={() => setRecent(removeRecent(r.id))}><Icon name="x" size={14} /></button>
-                  </li>
-                ))}
-              </ul>
-            </section>
+          {mode === "github" && !busy && (
+            <div className="chips-row">
+              <span className="try">Try one</span>
+              {EXAMPLES.map((e) => (
+                <button key={e} type="button" className="ex-chip" onClick={() => { setUrl(`https://github.com/${e}`); urlInput.current?.focus(); }}>{e}</button>
+              ))}
+            </div>
           )}
+        </div>
 
-          <p className="fineprint">
-            Public repositories only. Questions and code excerpts are sent to Google’s Gemini API, so please don’t upload private or confidential code.
-          </p>
-        </section>
-
-        <aside className="sample" aria-label="Example of an answer">
-          <div className="winbar" aria-hidden="true"><i /><i /><i /><span>app/books.py</span></div>
-          <p className="sample-q">Who is allowed to add books?</p>
-          <div className="sample-code" aria-hidden="true">
-            <div className="sline"><span className="ln">14</span><span>@books_bp.route("/", methods=["POST"])</span></div>
-            <div className="sline"><span className="ln">15</span><span>def add_book():</span></div>
-            <div className="sline mark"><span className="ln">16</span><span>    # Only librarians are allowed to add books</span></div>
-            <div className="sline mark"><span className="ln">17</span><span>    if session.get("role") != "librarian":</span></div>
-            <div className="sline mark"><span className="ln">18</span><span>        return jsonify(error="Librarians only"), 403</span></div>
-            <div className="sline"><span className="ln">19</span><span>    data = request.get_json()</span></div>
-          </div>
-          <div className="statement tone-high">
-            <span className="tone-label">High confidence</span>
-            <p>Only librarians can add books. The route checks the user’s role before it saves anything.</p>
-            <span className="ref-static">app/books.py:16-18</span>
-          </div>
-          <p className="sample-note">The highlighted lines use the same colour as the confidence label.</p>
-        </aside>
-      </div>
+        <p className="fineprint home-foot">
+          Public repositories only. Questions and code excerpts are sent to Google’s Gemini API, so please don’t upload private or confidential code.
+        </p>
+      </section>
     </main>
   );
 }
