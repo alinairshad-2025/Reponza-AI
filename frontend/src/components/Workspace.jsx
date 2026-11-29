@@ -96,9 +96,9 @@ export default function Workspace({ projectId, theme, onToggleTheme, onNewProjec
 
   const toggleSpotlight = useCallback(() => setSpotlightOn((on) => { setSpotlight(!on); return !on; }), []);
   const showChat = () => setLayout((l) => (l.showRight ? l : { ...l, showRight: true }));
-  const askReppy = useCallback((text, opts) => { showChat(); setTimeout(() => chatRef.current?.ask(text, opts), 0); }, []);
-  const explainFile = () => askReppy(`Explain what ${active} does in simple terms: its purpose, its main functions or classes, and how it connects to other files.`, { path: null });
-  const summarize = () => askReppy("What does this project do? Summarize its purpose, its structure and its main technologies.", { path: null });
+  const askPanda = useCallback((text, opts) => { showChat(); setTimeout(() => chatRef.current?.ask(text, opts), 0); }, []);
+  const explainFile = () => askPanda(`Explain what ${active} does in simple terms: its purpose, its main functions or classes, and how it connects to other files.`, { path: null });
+  const summarize = () => askPanda("What does this project do? Summarize its purpose, its structure and its main technologies.", { path: null });
 
   useEffect(() => {
     const onKey = (e) => {
@@ -135,8 +135,8 @@ export default function Workspace({ projectId, theme, onToggleTheme, onNewProjec
       <header className="topbar">
         <div className="brand"><Mascot head size={30} look /><Wordmark /></div>
         <div className="crumb" title={name}><Icon name="repo" /><span>{name || "Loading…"}</span></div>
-        <button type="button" className="searchbox" onClick={() => setPaletteOpen(true)} aria-label="Search files or ask Reppy">
-          <Icon name="search" /><span>Search files or ask Reppy</span><kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
+        <button type="button" className="searchbox" onClick={() => setPaletteOpen(true)} aria-label="Search files or ask Panda">
+          <Icon name="search" /><span>Search files or ask Panda</span><kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
         </button>
         <nav className="modes" aria-label="Modes">
           <button type="button" className="mode mode-on" aria-current="page">Explain</button>
@@ -191,7 +191,7 @@ export default function Workspace({ projectId, theme, onToggleTheme, onNewProjec
 
       <StatusBar projectName={name} activePath={onFile ? active : null} language={onFile ? languages[active] : null} highlight={highlight} status={status} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} files={files} actions={actions} canAsk={ready}
-                      onOpenFile={(p) => openFile(p)} onAsk={(q) => askReppy(q)} />
+                      onOpenFile={(p) => openFile(p)} onAsk={(q) => askPanda(q)} />
     </div>
   );
 }

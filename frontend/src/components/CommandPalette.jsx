@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "./Icons.jsx";
 
-// Ctrl/Cmd+K: jump to a file, run an action, or just type a question for Reppy.
+// Ctrl/Cmd+K: jump to a file, run an action, or just type a question for Panda.
 export default function CommandPalette({ open, onClose, files, actions, onOpenFile, onAsk, canAsk }) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
@@ -14,7 +14,7 @@ export default function CommandPalette({ open, onClose, files, actions, onOpenFi
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
     const out = [];
-    if (q && canAsk) out.push({ group: "Ask", label: `Ask Reppy: “${query.trim()}”`, run: () => onAsk(query.trim()) });
+    if (q && canAsk) out.push({ group: "Ask", label: `Ask Panda: “${query.trim()}”`, run: () => onAsk(query.trim()) });
     actions.filter((a) => !a.disabled && (!q || a.label.toLowerCase().includes(q))).forEach((a) => out.push({ group: "Actions", label: a.label, hint: a.hint, run: a.run }));
     const matched = q ? files.filter((p) => p.toLowerCase().includes(q)) : files.slice(0, 6);
     matched.slice(0, 8).forEach((p) => out.push({ group: "Files", label: p, file: true, run: () => onOpenFile(p) }));
@@ -35,7 +35,7 @@ export default function CommandPalette({ open, onClose, files, actions, onOpenFi
   let lastGroup = "";
   return (
     <div className="palette-backdrop" onMouseDown={onClose}>
-      <div className="palette" role="dialog" aria-modal="true" aria-label="Search files or ask Reppy" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="palette" role="dialog" aria-modal="true" aria-label="Search files or ask Panda" onMouseDown={(e) => e.stopPropagation()}>
         <div className="palette-input">
           <Icon name="search" />
           <input ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKey}

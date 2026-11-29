@@ -156,7 +156,7 @@ describe("workspace", () => {
     await ready();
     expect(screen.getByText("flask==3.0.0")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "shop" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Ask Reppy what this project does/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Ask Panda what this project does/ })).toBeEnabled();
     expect(screen.getByText("Good places to start")).toBeInTheDocument();
   });
 
@@ -327,7 +327,7 @@ describe("command palette and theme", () => {
     openProject(); mockBackend();
     render(<App />);
     await ready();
-    await userEvent.click(screen.getByRole("button", { name: "Search files or ask Reppy" }));
+    await userEvent.click(screen.getByRole("button", { name: "Search files or ask Panda" }));
     await userEvent.type(await screen.findByRole("combobox", { name: /Search files/ }), "where is the login?");
     await userEvent.keyboard("{Enter}");
     await screen.findByText("High confidence");

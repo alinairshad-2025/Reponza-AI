@@ -49,7 +49,7 @@ export default function UploadScreen({ onCreated, notice, theme, onToggleTheme }
   }
 
   const mood = error ? "oops" : busy ? "reading" : "happy";
-  const bubble = error ? "Hmm, that didn't work." : busy ? "Give me a second…" : "Hi, I'm Reppy.";
+  const bubble = error ? "Hmm, that didn't work." : busy ? "Give me a second…" : "Hi, I'm Panda.";
 
   return (
     <main className="welcome">
@@ -61,9 +61,10 @@ export default function UploadScreen({ onCreated, notice, theme, onToggleTheme }
       <div className="welcome-grid">
         <section className="welcome-main" aria-busy={Boolean(busy)}>
           <div className="hero">
-            <Mascot mood={mood} size={132} look title="Reppy, the Reponza cat" />
+            <Mascot mood={mood} size={132} look title="Panda, your guide" />
             <p className="bubble" role="status">{bubble}</p>
           </div>
+          <p className="eyebrow">Codebase explainer<i className="cursor" aria-hidden="true" /></p>
           <h1>Read someone else’s code without <Marker>getting lost</Marker>.</h1>
           <p className="lead">
             Give me a GitHub link or a ZIP and ask anything about it. I’ll point to the exact lines my answer came from, and tell you how sure I am.
@@ -132,6 +133,7 @@ export default function UploadScreen({ onCreated, notice, theme, onToggleTheme }
         </section>
 
         <aside className="sample" aria-label="Example of an answer">
+          <div className="winbar" aria-hidden="true"><i /><i /><i /><span>app/books.py</span></div>
           <p className="sample-q">Who is allowed to add books?</p>
           <div className="sample-code" aria-hidden="true">
             <div className="sline"><span className="ln">14</span><span>@books_bp.route("/", methods=["POST"])</span></div>

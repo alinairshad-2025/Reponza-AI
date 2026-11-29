@@ -1,13 +1,23 @@
 import { useState } from "react";
 import UploadScreen from "./components/UploadScreen.jsx";
 import Workspace from "./components/Workspace.jsx";
+import Landing from "./components/Landing.jsx";
 import { useTheme } from "./theme.js";
 import { addRecent, getLastProject, removeRecent, setLastProject } from "./storage.js";
 
-export default function App() {
+const ENTERED_KEY = "reponza.entered";
+
+// landing: show the marketing page first (main.jsx turns it on; tests render <App /> without it).
+export default function App({ landing = false }) {
+  const [entered, setEntered] = useState(() => !landing || sessionStorage.getItem(ENTERED_KEY) === "1");
   const [projectId, setProjectId] = useState(getLastProject);
   const [notice, setNotice] = useState("");
   const { theme, toggle } = useTheme();
+
+  const enter = () => { // TODO: when the login / sign-up pages exist, route there first ("login" | "signup")
+    sessionStorage.setItem(ENTERED_KEY, "1");
+    setEntered(true);
+  };
 
   const open = (id, name) => {
     if (name) addRecent(id, name);
@@ -23,6 +33,7 @@ export default function App() {
     setProjectId(null);
   };
 
+  if (!entered) return <Landing onEnter={enter} theme={theme} onToggleTheme={toggle} />;
   if (!projectId) return <UploadScreen onCreated={open} notice={notice} theme={theme} onToggleTheme={toggle} />;
   return (
     <Workspace

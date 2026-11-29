@@ -48,9 +48,16 @@ export default function Overview({ overview, tree, ready, onOpenFile, onAsk }) {
           {overview.file_count.toLocaleString()} readable files and {overview.total_lines.toLocaleString()} lines of code. Build and library folders are skipped.
         </p>
         <button type="button" className="btn btn-primary" disabled={!ready} onClick={onAsk}>
-          {ready ? "Ask Reppy what this project does" : "Reppy is still reading the code…"}
+          {ready ? "Ask Panda what this project does" : "Panda is still reading the code…"}
         </button>
       </header>
+
+      <section className="stats" aria-label="Project at a glance">
+        <div className="stat"><b>{overview.file_count.toLocaleString()}</b><span>Files</span></div>
+        <div className="stat"><b>{overview.total_lines.toLocaleString()}</b><span>Lines</span></div>
+        <div className="stat"><b>{overview.languages.length}</b><span>Languages</span></div>
+        <div className="stat"><b>{manifests.reduce((n, [, items]) => n + items.length, 0)}</b><span>Libraries</span></div>
+      </section>
 
       <section aria-label="Languages">
         <h2>Languages</h2>

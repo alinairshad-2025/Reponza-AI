@@ -1,0 +1,31 @@
+/* ============================================================
+   Theme: Panda. Colours only (the shapes live in skin.css).
+   Palette from the picture: ink black, white, and the slate-blue wall behind him.
+   A new theme = copy this file, change the values, change data-brand.
+   ============================================================ */
+[data-brand="panda"] {
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter", system-ui, sans-serif;
+  --radius: 6px;
+  --mascot-head-zoom: 1.7;   /* how far the round avatar zooms into the face */
+  --mascot-head-y: 28%;      /* which part of the picture the zoom centres on */
+}
+
+[data-brand="panda"][data-theme="dark"] {
+  --bg: #0c0d10; --surface: #14161a; --surface-2: #101216; --sunken: #1b1e24;
+  --border: #262a31; --border-strong: #363b45; --grid: #1e2127;
+  --text: #f2f3f5; --text-2: #a0a6b2; --text-3: #7a818e;
+  --accent: #9db0e3; --accent-hover: #b7c5ee; --accent-soft: rgba(157, 176, 227, 0.14); --accent-text: #0c0d10;
+  --cta: #f2f3f5; --cta-hover: #ffffff; --cta-text: #0c0d10;
+  --glow: rgba(120, 140, 200, 0.22); --glow-soft: rgba(120, 140, 200, 0.08);
+  --status-bg: #101216; --status-text: #a0a6b2;
+}
+[data-brand="panda"][data-theme="light"] {
+  --bg: #f4f4f5; --surface: #ffffff; --surface-2: #ececee; --sunken: #e4e4e8;
+  --border: #dcdce1; --border-strong: #c3c3cb; --grid: #e2e2e7;
+  --text: #18181b; --text-2: #52525b; --text-3: #71717a;
+  --accent: #4a5878; --accent-hover: #38455f; --accent-soft: #e3e8f3; --accent-text: #ffffff;
+  --cta: #18181b; --cta-hover: #3f3f46; --cta-text: #ffffff;
+  --glow: transparent; --glow-soft: transparent;   /* flat: no glows in the light theme */
+  --status-bg: #ececee; --status-text: #52525b;
+}

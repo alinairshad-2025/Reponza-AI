@@ -7,7 +7,7 @@ export function getInitialTheme() {
     const saved = localStorage.getItem(KEY);
     if (saved === "light" || saved === "dark") return saved;
   } catch { /* storage unavailable */ }
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return "light"; // the Panda theme is designed light-first (her picture has a white background)
 }
 
 export function useTheme() {

@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { BRAND, mascotSrc } from "../mascot.config.js";
 
-// Reppy: the Reponza mascot. A cat who reads code through round glasses, marks lines with a
-// highlighter and has a curly-brace tail. Colours are fixed so Reppy looks the same in both themes.
+// Panda: the Reponza mascot. A cat who reads code through round glasses, marks lines with a
+// highlighter and has a curly-brace tail. Colours are fixed so Panda looks the same in both themes.
 const BODY = "#4A5FE0", OUTLINE = "#232F8A", LIGHT = "#EEF1FF", INK = "#141A2C", PINK = "#FF9DB1", NOSE = "#FF7A93", MARK = "#FFD84D";
 
 function Eyes({ mood }) {
@@ -37,7 +38,7 @@ function Mouth({ mood }) {
   return <path d="M92 108 Q96 114 100 108 Q104 114 108 108" fill="none" stroke={INK} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />;
 }
 
-export default function Mascot({ mood = "idle", size = 120, head = false, look = false, className = "", title }) {
+function FallbackCat({ mood = "idle", size = 120, head = false, look = false, className = "", title }) {
   const viewBox = head ? "34 10 132 132" : "0 0 200 200";
   const ref = useRef(null);
 
@@ -135,5 +136,48 @@ export default function Mascot({ mood = "idle", size = 120, head = false, look =
         <path d="M68 103 L44 99" /><path d="M68 109 L45 112" /><path d="M132 103 L156 99" /><path d="M132 109 L155 112" />
       </g>
     </svg>
+  );
+}
+
+// The brand mascot. It shows the pictures from public/mascot/<brand>/ (idle.png is required, happy / reading / oops are
+// optional) and falls back to the original SVG cat when they are missing, so the app never shows a broken image.
+export default function Mascot(props) {
+  const { mood = "idle", size = 120, head = false, look = false, className = "", title } = props;
+  const [broken, setBroken] = useState({});
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!look) return undefined;
+    let frame = 0;
+    const onMove = (e) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const el = ref.current;
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2);
+        const dy = e.clientY - (r.top + r.height / 2);
+        const len = Math.hypot(dx, dy) || 1;
+        const k = Math.min(1, len / 260);
+        el.style.setProperty("--lx", ((dx / len) * k).toFixed(2));
+        el.style.setProperty("--ly", ((dy / len) * k).toFixed(2));
+      });
+    };
+    window.addEventListener("pointermove", onMove);
+    return () => { window.removeEventListener("pointermove", onMove); cancelAnimationFrame(frame); };
+  }, [look]);
+
+  if (broken.idle) return <FallbackCat {...props} />;
+  const file = broken[mood] || !(BRAND.moods ?? [mood]).includes(mood) ? "idle" : mood;
+  const dark = `${file}-dark`; // optional picture made for the dark theme (black background)
+  return (
+    <span ref={ref} data-nodark={broken[dark] ? "" : undefined}
+          className={`mascot mood-${mood}${head ? " mascot-head" : ""}${look ? " look" : ""} ${className}`.trim()}
+          style={head ? { width: size, height: size } : { height: Math.round(size * (BRAND.scale ?? 1.45)) }}>
+      <img className="m-light" src={mascotSrc(file)} alt={title || ""} aria-hidden={title ? undefined : true} draggable={false}
+           onError={() => setBroken((b) => ({ ...b, [file]: true }))} />
+      <img className="m-dark" src={mascotSrc(dark)} alt="" aria-hidden="true" draggable={false}
+           onError={() => setBroken((b) => ({ ...b, [dark]: true }))} />
+    </span>
   );
 }

@@ -14,8 +14,7 @@ If the backend runs elsewhere, copy `.env.example` to `.env` and change `VITE_AP
 The code viewer (Monaco) and the fonts load from the internet.
 
 ## What is in the interface
-- **Reppy**, the mascot: a cat with glasses, a highlighter and a curly-brace tail. Its eyes follow the pointer and it
-  changes mood (reading while it works, happy, oops on errors). The SVG is in `src/components/Mascot.jsx`.
+- **Panda**, the mascot. Put her pictures in `public/mascot/panda/` (`idle.png` is required; `happy.png`, `reading.png`, `oops.png` are optional). Until then the old cat shows. Her eyes/tilt follow the pointer and she changes mood while she works.
 - **Welcome screen** with recent projects (so you never lose a project again).
 - **Workspace**: file list, tabs for several open files, overview with a language bar and "good places to start", chat.
 - **Answers** show a confidence label, clickable file references and a small preview of the cited code.
