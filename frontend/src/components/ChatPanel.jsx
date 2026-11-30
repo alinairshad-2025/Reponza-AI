@@ -1,7 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { api } from "../api.js";
 import { badgeFor } from "../confidence.js";
-import Mascot from "./Mascot.jsx";
 import Icon, { StopIcon } from "./Icons.jsx";
 import { Marker } from "./Brand.jsx";
 
@@ -97,7 +96,7 @@ function Statement({ statement, index, onOpenSource, loadFile }) {
 export function Turn({ who, mood, children }) {
   return (
     <div className={`turn turn-${who}`}>
-      <div className={`avatar${who === "user" ? " avatar-you" : ""}`}>{who === "user" ? "You" : <Mascot head size={28} mood={mood} />}</div>
+      <div className={`avatar${who === "user" ? " avatar-you" : ""}`}>{who === "user" ? "You" : <span className="brand-mark" aria-hidden="true">R</span>}</div>
       <div className="turn-body">{children}</div>
     </div>
   );
@@ -198,7 +197,6 @@ const ChatPanel = forwardRef(function ChatPanel({ projectId, projectName, ready,
       <div className="chat-scroll">
         {messages.length === 0 && (
           <div className="chat-welcome">
-            <Mascot size={118} mood={ready ? "happy" : "reading"} look />
             <h2>{ready ? <>Ask me about <Marker>this project</Marker></> : "Reading the code…"}</h2>
             <p className="muted">
               {ready
@@ -230,7 +228,6 @@ const ChatPanel = forwardRef(function ChatPanel({ projectId, projectName, ready,
       </div>
 
       <form className="composer" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
-        <Mascot head size={44} mood={mood} look className="peek" />
         <textarea ref={areaRef} rows={2} value={draft} disabled={!ready} maxLength={800} aria-label="Your question"
                   placeholder={ready ? "Ask a question about the code" : "Available when indexing finishes"}
                   onChange={(e) => setDraft(e.target.value)}

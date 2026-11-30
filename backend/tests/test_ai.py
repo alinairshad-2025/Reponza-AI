@@ -40,10 +40,17 @@ class FakeLLM:
     def generate_json(self, system, prompt, schema):
         self.last_prompt = prompt
         return json.dumps({"statements": [
-            {"text": "Login is checked in auth.py.", "evidence": "direct", "chunk_ids": [1]},
-            {"text": "It probably uses sessions.", "evidence": "implied", "chunk_ids": [1, 99]},
-            {"text": "Claims direct but cites nothing.", "evidence": "direct", "chunk_ids": []},
-            {"text": "Maybe related to billing.", "evidence": "weak", "chunk_ids": [1]},
+            # exact lines inside excerpt 1
+            {"text": "Login is checked in auth.py.", "evidence": "direct",
+             "citations": [{"chunk_id": 1, "start_line": 2, "end_line": 2}]},
+            # one real citation + one invented excerpt number (99)
+            {"text": "It probably uses sessions.", "evidence": "implied",
+             "citations": [{"chunk_id": 1, "start_line": 1, "end_line": 2}, {"chunk_id": 99, "start_line": 1, "end_line": 3}]},
+            # claims "direct" but cites nothing
+            {"text": "Claims direct but cites nothing.", "evidence": "direct", "citations": []},
+            # lines far outside the excerpt -> falls back to the whole excerpt
+            {"text": "Maybe related to billing.", "evidence": "weak",
+             "citations": [{"chunk_id": 1, "start_line": 500, "end_line": 510}]},
         ]})
 
     def generate_text(self, prompt):
@@ -112,12 +119,17 @@ def test_index_then_ask(fake_llm):
     confs = [s["confidence"] for s in body["statements"]]
     assert confs == ["High", "Medium", "Low", "Low"]
     assert body["overall_confidence"] == "Low"
-    # the hallucinated chunk id 99 is dropped; only real, retrieved sources are returned
-    assert all(src["path"] in {"auth.py", "billing.py", "README.md"}
-               for s in body["statements"] for src in s["sources"])
-    assert body["statements"][2]["sources"] == []
-    # retrieval put the relevant file in the prompt
+    sts = body["statements"]
+    # exact lines survive; the invented excerpt number 99 is dropped
+    assert sts[0]["sources"] == [{"path": "auth.py", "start_line": 2, "end_line": 2}]
+    assert sts[1]["sources"] == [{"path": "auth.py", "start_line": 1, "end_line": 2}]
+    assert sts[2]["sources"] == []
+    # out-of-range lines fall back to the whole (real) excerpt
+    assert sts[3]["sources"] == [{"path": "auth.py", "start_line": 1, "end_line": 2}]
+    # retrieval put the relevant file in the prompt, with real line numbers
     assert "auth.py" in fake_llm.last_prompt
+    assert "   1 | def login(user, password):" in fake_llm.last_prompt
+    assert "   2 |     return check_password(user, password)" in fake_llm.last_prompt
     assert body["retrieved"][0]["path"] == "auth.py"
 
 
@@ -152,3 +164,48 @@ def test_missing_key_gives_clear_error(monkeypatch):
     monkeypatch.setattr("app.config.GEMINI_API_KEY", "")
     r = client.get("/api/llm/check")
     assert r.status_code == 500 and "GEMINI_API_KEY" in r.json()["detail"]
+
+
+# ---------- citation resolver ----------
+class _C:  # minimal stand-in for LLMCitation
+    def __init__(self, chunk_id, start_line, end_line):
+        self.chunk_id, self.start_line, self.end_line = chunk_id, start_line, end_line
+
+
+def _retrieved():
+    a = chunker.Chunk("a.py", 10, 49, "x")
+    b = chunker.Chunk("b.py", 1, 20, "y")
+    return [(a, 0.9), (b, 0.8)]
+
+
+def test_resolve_keeps_exact_lines():
+    assert qa.resolve_citations([_C(1, 20, 22)], _retrieved()) == [
+        {"path": "a.py", "start_line": 20, "end_line": 22}
+    ]
+
+
+def test_resolve_drops_unknown_excerpts_and_handles_empty():
+    assert qa.resolve_citations([_C(0, 1, 2), _C(3, 1, 2), _C(-1, 1, 1)], _retrieved()) == []
+    assert qa.resolve_citations([], _retrieved()) == []
+
+
+def test_resolve_swaps_reversed_and_clamps_partly_outside():
+    out = qa.resolve_citations([_C(1, 25, 22), _C(2, 15, 40)], _retrieved())
+    assert out == [
+        {"path": "a.py", "start_line": 22, "end_line": 25},
+        {"path": "b.py", "start_line": 15, "end_line": 20},      # clamped to the excerpt
+    ]
+
+
+def test_resolve_falls_back_to_whole_excerpt_when_fully_outside():
+    assert qa.resolve_citations([_C(1, 900, 910)], _retrieved()) == [
+        {"path": "a.py", "start_line": 10, "end_line": 49}
+    ]
+
+
+def test_resolve_merges_overlapping_and_touching_ranges():
+    out = qa.resolve_citations([_C(1, 20, 24), _C(1, 22, 30), _C(1, 31, 33), _C(1, 40, 41)], _retrieved())
+    assert out == [
+        {"path": "a.py", "start_line": 20, "end_line": 33},
+        {"path": "a.py", "start_line": 40, "end_line": 41},
+    ]

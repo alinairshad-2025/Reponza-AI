@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef } from "react";
 import Editor from "@monaco-editor/react";
 import { monacoLanguage } from "../lang.js";
 import Icon from "./Icons.jsx";
-import Mascot from "./Mascot.jsx";
 import { Marker } from "./Brand.jsx";
 
 const TONE_LABEL = { high: "High confidence", medium: "Medium confidence", low: "Low confidence" };
@@ -75,7 +74,6 @@ export default function CodeViewer({ file, loading, error, highlight, theme = "l
   if (!file && !loading) {
     return (
       <div className="empty">
-        <Mascot size={110} mood="idle" look />
         <h2>Pick a <Marker variant={1}>file</Marker> to read</h2>
         <p>Choose one from the list, press Ctrl+K to search, or click a file reference in one of my answers.</p>
       </div>
@@ -108,7 +106,6 @@ export default function CodeViewer({ file, loading, error, highlight, theme = "l
       </div>
       {error ? (
         <div className="empty">
-          <Mascot size={96} mood="oops" />
           <h2>I can’t show this file</h2>
           <p>{error}</p>
         </div>

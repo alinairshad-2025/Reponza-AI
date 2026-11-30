@@ -10,7 +10,6 @@ import ChatPanel from "./ChatPanel.jsx";
 import CommandPalette from "./CommandPalette.jsx";
 import StatusBar from "./StatusBar.jsx";
 import Splitter from "./Splitter.jsx";
-import Mascot from "./Mascot.jsx";
 import { MarkerProgress, Wordmark } from "./Brand.jsx";
 import Icon, { IconButton } from "./Icons.jsx";
 
@@ -133,7 +132,7 @@ export default function Workspace({ projectId, theme, onToggleTheme, onNewProjec
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand"><Mascot head size={30} look /><Wordmark /></div>
+        <div className="brand"><span className="brand-mark" aria-hidden="true">R</span><Wordmark /></div>
         <div className="crumb" title={name}><Icon name="repo" /><span>{name || "Loading…"}</span></div>
         <button type="button" className="searchbox" onClick={() => setPaletteOpen(true)} aria-label="Search files or ask Panda">
           <Icon name="search" /><span>Search files or ask Panda</span><kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
