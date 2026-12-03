@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { api } from "../api.js";
 import { badgeFor } from "../confidence.js";
 import Icon, { StopIcon } from "./Icons.jsx";
-import { Marker } from "./Brand.jsx";
+import Mascot from "./Mascot.jsx";
 
 export const LANGUAGES = [["auto", "Auto"], ["English", "English"], ["Roman Urdu", "Roman Urdu"], ["Chinese", "中文"]];
 const STARTERS = [
@@ -96,7 +96,7 @@ function Statement({ statement, index, onOpenSource, loadFile }) {
 export function Turn({ who, mood, children }) {
   return (
     <div className={`turn turn-${who}`}>
-      <div className={`avatar${who === "user" ? " avatar-you" : ""}`}>{who === "user" ? "You" : <span className="brand-mark" aria-hidden="true">R</span>}</div>
+      <div className={`avatar${who === "user" ? " avatar-you" : ""}`}>{who === "user" ? "You" : <Mascot head size={34} mood={mood} />}</div>
       <div className="turn-body">{children}</div>
     </div>
   );
@@ -197,12 +197,9 @@ const ChatPanel = forwardRef(function ChatPanel({ projectId, projectName, ready,
       <div className="chat-scroll">
         {messages.length === 0 && (
           <div className="chat-welcome">
-            <h2>{ready ? <>Ask me about <Marker>this project</Marker></> : "Reading the code…"}</h2>
-            <p className="muted">
-              {ready
-                ? <>I’ve read <strong>{projectName || "this project"}</strong>. Ask where something lives, how it works or what a file does, in English, Roman Urdu or Chinese.</>
-                : "I’ll be ready as soon as I’ve finished indexing. You can browse the files in the meantime."}
-            </p>
+            <Mascot size={52} mood={ready ? "idle" : "reading"} />
+            <h2>{ready ? "Ask anything about this code" : "Indexing the code…"}</h2>
+            {!ready && <p className="muted">You can browse the files meanwhile.</p>}
             <div className="starters">
               {STARTERS.map(([icon, text]) => (
                 <button key={text} type="button" className="starter" disabled={!ready} onClick={() => send(text, { path: null })}>
@@ -229,7 +226,8 @@ const ChatPanel = forwardRef(function ChatPanel({ projectId, projectName, ready,
 
       <form className="composer" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
         <textarea ref={areaRef} rows={2} value={draft} disabled={!ready} maxLength={800} aria-label="Your question"
-                  placeholder={ready ? "Ask a question about the code" : "Available when indexing finishes"}
+                  title="Enter to send, Shift+Enter for a new line"
+                  placeholder={ready ? "Ask a question about the code" : "Available after indexing"}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(draft); } }} />
         <div className="composer-bar">
@@ -257,7 +255,6 @@ const ChatPanel = forwardRef(function ChatPanel({ projectId, projectName, ready,
           )}
         </div>
       </form>
-      <p className="composer-hint">Enter to send, Shift+Enter for a new line</p>
     </section>
   );
 });

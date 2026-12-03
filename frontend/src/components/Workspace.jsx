@@ -10,20 +10,25 @@ import ChatPanel from "./ChatPanel.jsx";
 import CommandPalette from "./CommandPalette.jsx";
 import StatusBar from "./StatusBar.jsx";
 import Splitter from "./Splitter.jsx";
-import { MarkerProgress, Wordmark } from "./Brand.jsx";
+import { MarkerProgress } from "./Brand.jsx";
+import Mascot from "./Mascot.jsx";
 import Icon, { IconButton } from "./Icons.jsx";
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || "");
 
+// Short text in the top bar; the full sentence lives in the tooltip.
 function statusChip(status, error) {
-  if (error) return { tone: "error", text: "Backend not reachable" };
-  if (!status) return { tone: "wait", text: "Checking…" };
+  if (error) return { tone: "error", text: "Offline", title: "Backend not reachable" };
+  if (!status) return { tone: "wait", text: "Checking", title: "Checking the project" };
   switch (status.state) {
-    case "ready": return { tone: "ready", text: "Ready for questions" };
-    case "indexing": return { tone: "wait", text: status.total ? `Indexing ${status.done} of ${status.total}` : "Preparing the code…" };
-    case "error": return { tone: "error", text: "Indexing failed" };
-    default: return { tone: "wait", text: "Starting…" };
+    case "ready": return { tone: "ready", text: "Ready", title: "Ready for questions" };
+    case "indexing":
+      return status.total
+        ? { tone: "wait", text: `Indexing ${Math.round((status.done / status.total) * 100)}%`, title: `Indexing ${status.done} of ${status.total} sections` }
+        : { tone: "wait", text: "Preparing", title: "Preparing the code" };
+    case "error": return { tone: "error", text: "Failed", title: "Indexing failed" };
+    default: return { tone: "wait", text: "Starting", title: "Starting" };
   }
 }
 
@@ -134,21 +139,27 @@ export default function Workspace({ projectId, theme, onToggleTheme, onNewProjec
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand"><span className="brand-mark" aria-hidden="true">R</span><Wordmark /></div>
-        <div className="crumb" title={name}><Icon name="repo" /><span>{name || "Loading…"}</span></div>
-        <button type="button" className="searchbox" onClick={() => setPaletteOpen(true)} aria-label="Search files or ask Panda">
-          <Icon name="search" /><span>Search files or ask Panda</span><kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
-        </button>
+        <div className="tb-left">
+          <div className="brand"><Mascot size={38} title="Reponza" /></div>
+          <span className="tb-sep" aria-hidden="true">/</span>
+          <div className="tb-project" title={name}><span>{name || "Loading…"}</span></div>
+        </div>
         <nav className="modes" aria-label="Modes">
           <button type="button" className="mode mode-on" aria-current="page">Explain</button>
-          <button type="button" className="mode" onClick={onPractice} disabled={!onPractice}>Practice and Debug</button>
+          <button type="button" className="mode" onClick={onPractice} disabled={!onPractice} aria-label="Practice and Debug" title="Practice and Debug">Practice</button>
         </nav>
-        <span className="spacer" />
-        <span className={`chip chip-${chip.tone}`} role="status">{chip.text}</span>
-        <IconButton icon="panelLeft" label="Show or hide the file list" active={layout.showLeft} onClick={() => setLayout((l) => ({ ...l, showLeft: !l.showLeft }))} />
-        <IconButton icon="panelRight" label="Show or hide the chat" active={layout.showRight} onClick={() => setLayout((l) => ({ ...l, showRight: !l.showRight }))} />
-        <IconButton icon={theme === "dark" ? "sun" : "moon"} label={theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme"} onClick={onToggleTheme} />
-        <button type="button" className="btn btn-small" onClick={onNewProject}>New project</button>
+        <div className="tb-right">
+          <button type="button" className="searchbox" onClick={() => setPaletteOpen(true)} aria-label="Search files or ask Panda" title="Search files or ask Panda">
+            <Icon name="search" /><span>Search</span><kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
+          </button>
+          <span className={`chip chip-${chip.tone}`} role="status" title={chip.title}>{chip.text}</span>
+          <span className="tb-tools">
+            <IconButton icon="panelLeft" label="Show or hide the file list" active={layout.showLeft} onClick={() => setLayout((l) => ({ ...l, showLeft: !l.showLeft }))} />
+            <IconButton icon="panelRight" label="Show or hide the chat" active={layout.showRight} onClick={() => setLayout((l) => ({ ...l, showRight: !l.showRight }))} />
+            <IconButton icon={theme === "dark" ? "sun" : "moon"} label={theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme"} onClick={onToggleTheme} />
+          </span>
+          <button type="button" className="btn btn-small btn-new" onClick={onNewProject} aria-label="New project" title="Open another project"><Icon name="plus" size={14} />New</button>
+        </div>
       </header>
 
       {status?.state === "indexing" && <MarkerProgress done={status.done} total={status.total} label="Indexing progress" />}

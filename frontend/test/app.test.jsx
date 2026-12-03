@@ -66,7 +66,7 @@ function mockBackend({ states = [{ state: "ready", chunk_count: 3 }], overviewSt
 }
 
 const openProject = () => localStorage.setItem("reponza.project", ID);
-const ready = () => screen.findByText("Ready for questions");
+const ready = () => screen.findByText("Ready", { selector: ".chip" });
 beforeEach(() => { localStorage.clear(); delete document.documentElement.dataset.theme; });
 afterEach(() => cleanup());
 
@@ -286,9 +286,9 @@ describe("workspace", () => {
     openProject();
     mockBackend({ states: [{ state: "not_indexed" }, { state: "indexing", done: 1, total: 3 }, { state: "ready", chunk_count: 3, truncated: true }] });
     render(<App />);
-    expect(await screen.findByText(/Indexing 1 of 3/, {}, { timeout: 6000 })).toBeInTheDocument();
+    expect(await screen.findByText(/Indexing 33%/, {}, { timeout: 6000 })).toBeInTheDocument();
     expect(screen.getByLabelText("Your question")).toBeDisabled();
-    await screen.findByText("Ready for questions", {}, { timeout: 6000 });
+    await screen.findByText("Ready", { selector: ".chip" }, { timeout: 6000 });
     expect(calls).toContain(`POST /api/projects/${ID}/index`);
     expect(screen.getByText(/Only the first 3 sections/)).toBeInTheDocument();
   });

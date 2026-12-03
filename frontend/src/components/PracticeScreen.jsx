@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 import { api } from "../api.js";
-import Mascot from "./Mascot.jsx";
 import Icon, { IconButton, StopIcon } from "./Icons.jsx";
-import { MarkerProgress, Wordmark } from "./Brand.jsx";
+import { MarkerProgress } from "./Brand.jsx";
+import Mascot from "./Mascot.jsx";
 import "../practice.css";
 
 // ---------------------------------------------------------------------------------------------
@@ -114,12 +114,7 @@ function sandboxChip(sandbox) {
 
 // ---- the result of one run ----
 function Output({ title, text, tone }) {
-  return (
-    <section className="pr-block" aria-label={title}>
-      <h3>{title}</h3>
-      <pre className={`pr-pre${tone === "error" ? " pr-pre-err" : ""}`}>{text}</pre>
-    </section>
-  );
+  return <pre className={`pr-pre${tone === "error" ? " pr-pre-err" : ""}`} aria-label={title}>{text}</pre>;
 }
 
 function Explanation({ result, onApplyFix, onShowSolution, busy }) {
@@ -135,7 +130,7 @@ function Explanation({ result, onApplyFix, onShowSolution, busy }) {
   };
   return (
     <section className="pr-card" aria-label="Explanation">
-      <h2>Panda explains</h2>
+      <h2>Explanation</h2>
       <div className="pr-point"><h3>What happened</h3><p>{ex.what_happened}</p></div>
       <div className="pr-point"><h3>Why</h3><p>{ex.why}</p></div>
       <div className="pr-point pr-hint"><h3>Hint</h3><p>{ex.hint}</p></div>
@@ -153,7 +148,6 @@ function Explanation({ result, onApplyFix, onShowSolution, busy }) {
           <button type="button" className="text-btn" onClick={onShowSolution} disabled={busy}>
             Show me a corrected program
           </button>
-          <span className="muted pr-small">I’ll run your code again and include one.</span>
         </div>
       )}
     </section>
@@ -171,9 +165,8 @@ function ResultView({ result, onJump, onExplain, onApplyFix, onShowSolution, bus
   return (
     <div className="pr-result">
       <div className="pr-sum">
-        <Mascot head size={32} mood={failed ? "oops" : "happy"} />
         <span className={`tone-pill tone-pill-${info.tone}`}>{info.label}</span>
-        <span className="pr-meta">{result.duration_ms} ms · exit code {result.exit_code ?? "none"}</span>
+        <span className="pr-meta">{result.duration_ms} ms{failed && result.exit_code != null ? ` · exit code ${result.exit_code}` : ""}</span>
       </div>
 
       {err && (
@@ -187,29 +180,22 @@ function ResultView({ result, onJump, onExplain, onApplyFix, onShowSolution, bus
 
       {hasOut && <Output title="Output" text={result.stdout} />}
       {hasErr && <Output title="Error output" text={result.stderr} tone="error" />}
-      {!hasOut && !hasErr && !failed && <p className="muted">The program finished without printing anything.</p>}
+      {!hasOut && !hasErr && !failed && <p className="muted">No output.</p>}
       {result.truncated && (
         <p className="banner banner-info" role="status">
-          The program printed more than I keep, so the output is cut at {result.limits?.max_output_kb ?? 64} KB.
+          Output cut at {result.limits?.max_output_kb ?? 64} KB.
         </p>
       )}
 
       {result.explanation_error && (
-        <p className="banner banner-info" role="status">I couldn’t explain this one: {result.explanation_error}</p>
+        <p className="banner banner-info" role="status">Couldn’t explain this: {result.explanation_error}</p>
       )}
       {canExplain && (
         <div className="pr-actions">
           <button type="button" className="btn btn-small" disabled={busy} onClick={onExplain}>Explain this error</button>
-          <span className="muted pr-small">I’ll run it again and ask Panda about it.</span>
         </div>
       )}
       <Explanation result={result} onApplyFix={onApplyFix} onShowSolution={onShowSolution} busy={busy} />
-
-      {result.limits && (
-        <p className="fineprint">
-          Limits for every run: {result.limits.time_seconds} seconds, {result.limits.memory_mb} MB of memory, {result.limits.max_output_kb} KB of output.
-        </p>
-      )}
     </div>
   );
 }
@@ -377,10 +363,10 @@ export default function PracticeScreen({ theme, onToggleTheme, onBack, hasProjec
   }
   function loadExample(id) {
     const ex = EXAMPLES.find((x) => x.id === id);
-    if (ex) replaceCode(ex.code, ex.stdin ?? "", `Loaded the example “${ex.label}”.`);
+    if (ex) replaceCode(ex.code, ex.stdin ?? "", "Example loaded.");
   }
-  const reset = () => replaceCode(STARTER, "", "Went back to the starter program.");
-  const applyFix = (fixed) => replaceCode(fixed, undefined, "Put the corrected program in the editor.", { clearResult: false });
+  const reset = () => replaceCode(STARTER, "", "Editor reset.");
+  const applyFix = (fixed) => replaceCode(fixed, undefined, "Fix applied.", { clearResult: false });
   function doUndo() {
     if (!undo) return;
     setCode(undo.code);
@@ -391,20 +377,24 @@ export default function PracticeScreen({ theme, onToggleTheme, onBack, hasProjec
 
   const setPref = (key, value) => setPrefs((p) => ({ ...p, [key]: value }));
   const chip = sandboxChip(sandbox);
-  const mood = running ? "reading" : result?.status === "error" ? "oops" : result ? "happy" : "idle";
   const sandboxBroken = sandbox.state === "not_ready" || sandbox.state === "unreachable";
 
   return (
     <div className="app practice">
       <header className="topbar">
-        <div className="brand"><span className="brand-mark" aria-hidden="true">R</span><Wordmark /></div>
+        <div className="tb-left">
+          <div className="brand"><Mascot size={38} title="Reponza" /></div>
+        </div>
         <nav className="modes" aria-label="Modes">
           <button type="button" className="mode" onClick={onBack} title={hasProject ? "Back to your project" : "Back to the home page"}>Explain</button>
-          <button type="button" className="mode mode-on" aria-current="page">Practice and Debug</button>
+          <button type="button" className="mode mode-on" aria-current="page" aria-label="Practice and Debug" title="Practice and Debug">Practice</button>
         </nav>
-        <span className="spacer" />
-        <span className={`chip chip-${chip.tone}`} role="status">{chip.text}</span>
-        <IconButton icon={theme === "dark" ? "sun" : "moon"} label={theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme"} onClick={onToggleTheme} />
+        <div className="tb-right">
+          <span className={`chip chip-${chip.tone}`} role="status">{chip.text}</span>
+          <span className="tb-tools">
+            <IconButton icon={theme === "dark" ? "sun" : "moon"} label={theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme"} onClick={onToggleTheme} />
+          </span>
+        </div>
       </header>
 
       {sandboxBroken && (
@@ -469,13 +459,13 @@ export default function PracticeScreen({ theme, onToggleTheme, onBack, hasProjec
 
           <div className="pr-under">
             <div className="pr-field">
-              <label htmlFor="pr-stdin" className="pr-label">Input for <code>input()</code> (one line per call)</label>
-              <textarea id="pr-stdin" className="pr-stdin" rows={2} value={stdin} spellCheck="false" placeholder="Leave empty if your program doesn’t ask for input"
+              <label htmlFor="pr-stdin" className="sr-only">Input for input() (one line per call)</label>
+              <textarea id="pr-stdin" className="pr-stdin" rows={1} value={stdin} spellCheck="false" placeholder="Input (optional)"
                         onChange={(e) => setStdin(e.target.value)} />
             </div>
             <div className="pr-options">
               <button type="button" className={`toggle${prefs.explain ? " toggle-on" : ""}`} aria-pressed={prefs.explain}
-                      onClick={() => setPref("explain", !prefs.explain)} title="When a run fails, ask Panda to explain the mistake">
+                      onClick={() => setPref("explain", !prefs.explain)} title="When a run fails, the code and the error are sent to Google’s Gemini API to be explained. Don’t paste private code.">
                 Explain errors
               </button>
               <button type="button" className={`toggle${prefs.solution && prefs.explain ? " toggle-on" : ""}`} aria-pressed={prefs.solution && prefs.explain}
@@ -490,10 +480,6 @@ export default function PracticeScreen({ theme, onToggleTheme, onBack, hasProjec
                 </select>
               </label>
             </div>
-            <p className="fineprint">
-              Your code runs in a locked-down Docker box (no internet). Only code you type here is run, never code from an imported repository.
-              When a run fails, the code and the error are sent to Google’s Gemini API to be explained, so please don’t paste private code.
-            </p>
           </div>
         </section>
 
@@ -512,14 +498,7 @@ export default function PracticeScreen({ theme, onToggleTheme, onBack, hasProjec
                           onJump={jumpToLine} onExplain={() => run({ explain: true })}
                           onShowSolution={() => run({ explain: true, solution: true })} onApplyFix={applyFix} />
             ) : !running && !runError && (
-              <div className="pr-empty">
-                <Mascot mood={mood} size={92} look title="Panda, your guide" />
-                <h2>Run your code to see what happens</h2>
-                <p>
-                  Press <b>Run</b> or <kbd>{isMac ? "⌘" : "Ctrl"}</kbd> + <kbd>Enter</kbd>. If something goes wrong I’ll tell you what happened and why,
-                  and give you a hint instead of the answer. Try an example from the list to see how each kind of error looks.
-                </p>
-              </div>
+              <p className="pr-empty">Click Run to see the output.</p>
             )}
           </div>
         </section>

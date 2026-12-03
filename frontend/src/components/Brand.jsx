@@ -1,6 +1,5 @@
-// The two brand pieces that come from the product's own idea (a highlighter pen):
-// <Marker> paints a hand-drawn highlighter stroke behind a few words, <Wordmark> is the logo text
-// with three small marker bars (green, amber, rose = the three confidence levels) underneath.
+// Two brand pieces: <Marker> paints a hand-drawn highlighter stroke behind a few words,
+// <Wordmark> is the plain "Reponza" logo text.
 const STROKES = [
   "M3 13 C 14 7, 30 14, 52 10 S 88 12, 97 8 L 98 19 C 80 22, 56 17, 34 21 S 9 20, 2 21 Z",
   "M2 12 C 18 9, 34 13, 55 9 S 90 11, 98 9 L 97 20 C 78 21, 60 19, 38 21 S 10 22, 3 20 Z",
@@ -19,12 +18,7 @@ export function Marker({ children, variant = 0 }) {
 }
 
 export function Wordmark() {
-  return (
-    <span className="wordmark">
-      Reponza
-      <i className="tri" aria-hidden="true"><b /><b /><b /></i>
-    </span>
-  );
+  return <span className="wordmark">Reponza</span>;
 }
 
 // A thin bar in marker yellow. With a value it fills up; without one it sweeps (we do not know how long it takes).

@@ -60,7 +60,7 @@ describe("Practice and Debug", () => {
     mockBackend();
     await openPractice();
     expect(screen.getByLabelText("code editor")).toHaveValue(STARTER);
-    expect(screen.getByText("Run your code to see what happens")).toBeInTheDocument();
+    expect(screen.getByText("Click Run to see the output.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Explain" }));
     expect(screen.getByLabelText("GitHub repository")).toBeInTheDocument();
   });

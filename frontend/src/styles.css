@@ -328,12 +328,6 @@ body.resizing { cursor: col-resize; user-select: none; }
 @keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* logo: three small marker bars (green, amber, rose = the confidence levels) */
-.wordmark { position: relative; padding-bottom: 5px; }
-.tri { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 3px; height: 3px; }
-.tri b { flex: 1; border-radius: 2px; }
-.tri b:nth-child(1) { background: #5FD48A; }
-.tri b:nth-child(2) { background: #F5C453; }
-.tri b:nth-child(3) { background: #FF8FA8; }
 
 /* progress that looks like a highlighter being dragged across a line */
 .progressline { flex: none; height: 4px; background: transparent; overflow: hidden; }

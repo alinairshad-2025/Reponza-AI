@@ -20,17 +20,14 @@
 .pr-undo-actions { display: inline-flex; align-items: center; gap: 4px; }
 .pr-editor { position: relative; flex: 1; min-height: 260px; }
 
-.pr-under { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; border-top: 1px solid var(--border); background: var(--surface); }
-.pr-field { display: flex; flex-direction: column; gap: 6px; }
-.pr-label { font: 500 11.5px var(--font-code); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
-.pr-label code { text-transform: none; letter-spacing: 0; }
-.pr-stdin { display: block; width: 100%; min-height: 54px; max-height: 160px; resize: vertical; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-2); color: var(--text); font: 12.5px/1.5 var(--font-code); }
+.pr-under { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 12px; border-top: 1px solid var(--border); background: var(--surface); }
+.pr-field { display: flex; flex-direction: column; }
+.pr-stdin { display: block; width: 100%; min-height: 34px; max-height: 120px; resize: vertical; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-2); color: var(--text); font: 12.5px/1.5 var(--font-code); }
 .pr-stdin::placeholder { color: var(--text-3); }
 .pr-stdin:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .pr-options { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .pr-options .toggle { cursor: pointer; }
 .pr-options .toggle:disabled { opacity: .5; cursor: not-allowed; }
-.pr-under .fineprint { max-width: none; }
 
 /* the line where the last run failed */
 .pr-err-line { background: var(--low-mark); }
@@ -42,7 +39,6 @@
 .pr-running { display: flex; align-items: center; color: var(--text-2); }
 .pr-result { display: flex; flex-direction: column; gap: 14px; transition: opacity .12s; }
 .pr-sum { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.pr-sum .mascot-head, .pr-sum .reppy { flex: none; }
 .pr-meta { color: var(--text-3); font: 12px var(--font-code); }
 
 .pr-errline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 4px; padding: 9px 12px; border-radius: 6px; font: 13px/1.5 var(--font-code); word-break: break-word; }
@@ -50,7 +46,7 @@
 .pr-errline-medium { background: var(--medium-bg); color: var(--medium); }
 .pr-errline .link-btn { margin-left: auto; padding-left: 12px; font: 500 12.5px var(--font-ui); color: inherit; }
 
-.pr-block h3, .pr-point h3 { font: 500 11.5px var(--font-code); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); margin-bottom: 6px; }
+.pr-point h3 { font: 500 11.5px var(--font-code); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); margin-bottom: 6px; }
 .pr-pre { margin: 0; padding: 10px 12px; max-height: 280px; overflow: auto; border-radius: 6px; background: var(--sunken); color: var(--text); font: 12.5px/1.55 var(--font-code); white-space: pre-wrap; word-break: break-word; }
 .pr-pre-err { border-left: 3px solid var(--low); border-radius: 0 6px 6px 0; }
 .pr-fix { border-left: 3px solid var(--high); border-radius: 0 6px 6px 0; white-space: pre; word-break: normal; }
@@ -63,9 +59,7 @@
 .pr-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 4px; }
 .pr-small { font-size: 12.5px; }
 
-.pr-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 46ch; padding-top: 12px; }
-.pr-empty h2 { font: 700 20px var(--font-display); letter-spacing: -0.01em; }
-.pr-empty p { color: var(--text-2); }
+.pr-empty { margin: auto; color: var(--text-3); font-size: 14px; }
 
 /* ---------- small screens: editor on top, result below ---------- */
 @media (max-width: 900px) {

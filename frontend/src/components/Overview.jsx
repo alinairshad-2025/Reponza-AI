@@ -34,6 +34,11 @@ function Dependencies({ path, items }) {
   );
 }
 
+const splitPath = (p) => {
+  const i = p.lastIndexOf("/");
+  return i < 0 ? { name: p, dir: "" } : { name: p.slice(i + 1), dir: p.slice(0, i + 1) };
+};
+
 export default function Overview({ overview, tree, ready, onOpenFile, onAsk }) {
   const langs = overview.languages.slice(0, 8);
   const total = Math.max(1, langs.reduce((n, l) => n + l.lines, 0));
@@ -45,19 +50,12 @@ export default function Overview({ overview, tree, ready, onOpenFile, onAsk }) {
       <header className="ov-head">
         <h1>{overview.name}</h1>
         <p className="muted">
-          {overview.file_count.toLocaleString()} readable files and {overview.total_lines.toLocaleString()} lines of code. Build and library folders are skipped.
+          {overview.file_count.toLocaleString()} files · {overview.total_lines.toLocaleString()} lines · {overview.languages.length} {overview.languages.length === 1 ? "language" : "languages"}
         </p>
-        <button type="button" className="btn btn-primary" disabled={!ready} onClick={onAsk}>
-          {ready ? "Ask Panda what this project does" : "Panda is still reading the code…"}
+        <button type="button" className="btn btn-small ov-ask" disabled={!ready} onClick={onAsk}>
+          {ready ? "Ask Panda what this project does" : "Indexing…"}
         </button>
       </header>
-
-      <section className="stats" aria-label="Project at a glance">
-        <div className="stat"><b>{overview.file_count.toLocaleString()}</b><span>Files</span></div>
-        <div className="stat"><b>{overview.total_lines.toLocaleString()}</b><span>Lines</span></div>
-        <div className="stat"><b>{overview.languages.length}</b><span>Languages</span></div>
-        <div className="stat"><b>{manifests.reduce((n, [, items]) => n + items.length, 0)}</b><span>Libraries</span></div>
-      </section>
 
       <section aria-label="Languages">
         <h2>Languages</h2>
@@ -68,10 +66,10 @@ export default function Overview({ overview, tree, ready, onOpenFile, onAsk }) {
             </div>
             <ul className="langlist">
               {langs.map((l) => (
-                <li key={l.language}>
+                <li key={l.language} title={`${l.lines.toLocaleString()} lines in ${l.files} ${l.files === 1 ? "file" : "files"}`}>
                   <span className="dot" style={{ background: langColor(l.language) }} aria-hidden="true" />
                   <span className="lang-name">{l.language}</span>
-                  <span className="muted">{Math.round((l.lines / total) * 100)}% · {l.lines.toLocaleString()} lines in {l.files} {l.files === 1 ? "file" : "files"}</span>
+                  <span className="muted">{Math.round((l.lines / total) * 100)}%</span>
                 </li>
               ))}
             </ul>
@@ -83,22 +81,30 @@ export default function Overview({ overview, tree, ready, onOpenFile, onAsk }) {
         <section aria-label="Good places to start">
           <h2>Good places to start</h2>
           <ul className="starts">
-            {start.map((s) => (
-              <li key={s.path}>
-                <button type="button" onClick={() => onOpenFile(s.path)}>
-                  <Icon name="file" /><span className="start-path">{s.path}</span><span className="muted">{s.why}</span>
-                </button>
-              </li>
-            ))}
+            {start.map((s) => {
+              const { name, dir } = splitPath(s.path);
+              return (
+                <li key={s.path}>
+                  <button type="button" onClick={() => onOpenFile(s.path)} title={s.path}>
+                    <Icon name="file" />
+                    <span className="start-text">
+                      <span className="start-line"><span className="start-name">{name}</span>{dir && <span className="start-dir">{dir}</span>}</span>
+                      <span className="start-why">{s.why}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
 
-      <section aria-label="Libraries">
-        <h2>Libraries it depends on</h2>
-        {manifests.length === 0 ? <p className="muted">No requirements.txt or package.json found in this project.</p>
-          : manifests.map(([path, items]) => <Dependencies key={path} path={path} items={items} />)}
-      </section>
+      {manifests.length > 0 && (
+        <section aria-label="Libraries">
+          <h2>Libraries it depends on</h2>
+          {manifests.map(([path, items]) => <Dependencies key={path} path={path} items={items} />)}
+        </section>
+      )}
     </div>
   );
 }
