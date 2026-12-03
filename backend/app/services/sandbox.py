@@ -88,7 +88,12 @@ def _docker(*args: str, timeout: int = 15) -> subprocess.CompletedProcess:
 def docker_problem(stderr: str, exit_code: int | None) -> str | None:
     """Turns a failure of `docker run` itself (not of the user's program) into a plain message."""
     head = stderr[:600].lower()
-    if "cannot connect to the docker daemon" in head or "error during connect" in head or "is the docker daemon running" in head:
+    daemon_down = (
+        "cannot connect to the docker daemon", "error during connect", "is the docker daemon running",
+        "failed to connect to the docker api",   # newer Docker CLI / Docker Desktop wording
+        "check if the daemon is running", "dockerdesktoplinuxengine",
+    )
+    if any(text in head for text in daemon_down):
         return "Docker is installed but not running. Start Docker Desktop and try again."
     if "no such image" in head or "unable to find image" in head or "pull access denied" in head:
         return f"The sandbox image is not on this machine yet. Run this once: docker pull {config.SANDBOX_IMAGE}"

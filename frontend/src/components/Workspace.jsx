@@ -27,7 +27,7 @@ function statusChip(status, error) {
   }
 }
 
-export default function Workspace({ projectId, theme, onToggleTheme, onNewProject, onLost }) {
+export default function Workspace({ projectId, theme, onToggleTheme, onNewProject, onLost, onPractice, active: visible = true }) {
   const [overview, setOverview] = useState(null);
   const [tree, setTree] = useState(null);
   const [loadError, setLoadError] = useState("");
@@ -100,6 +100,7 @@ export default function Workspace({ projectId, theme, onToggleTheme, onNewProjec
   const summarize = () => askPanda("What does this project do? Summarize its purpose, its structure and its main technologies.", { path: null });
 
   useEffect(() => {
+    if (!visible) return undefined; // Practice and Debug is open on top: leave the shortcuts to it
     const onKey = (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
@@ -109,7 +110,7 @@ export default function Workspace({ projectId, theme, onToggleTheme, onNewProjec
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [visible]);
 
   const files = useMemo(() => (tree ? flattenFiles(tree).map((f) => f.path) : []), [tree]);
   const languages = useMemo(() => Object.fromEntries((tree ? flattenFiles(tree) : []).map((f) => [f.path, f.language])), [tree]);
@@ -126,6 +127,7 @@ export default function Workspace({ projectId, theme, onToggleTheme, onNewProjec
     { id: "theme", label: theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme", run: onToggleTheme },
     { id: "left", label: "Show or hide the file list", hint: isMac ? "⌘B" : "Ctrl B", run: () => setLayout((l) => ({ ...l, showLeft: !l.showLeft })) },
     { id: "right", label: "Show or hide the chat", hint: isMac ? "⌘J" : "Ctrl J", run: () => setLayout((l) => ({ ...l, showRight: !l.showRight })) },
+    ...(onPractice ? [{ id: "practice", label: "Open Practice and Debug", run: onPractice }] : []),
     { id: "new", label: "Open another project", run: onNewProject },
   ];
 
@@ -139,7 +141,7 @@ export default function Workspace({ projectId, theme, onToggleTheme, onNewProjec
         </button>
         <nav className="modes" aria-label="Modes">
           <button type="button" className="mode mode-on" aria-current="page">Explain</button>
-          <button type="button" className="mode" disabled title="Coming in the next phase">Practice and Debug<span className="soon">Soon</span></button>
+          <button type="button" className="mode" onClick={onPractice} disabled={!onPractice}>Practice and Debug</button>
         </nav>
         <span className="spacer" />
         <span className={`chip chip-${chip.tone}`} role="status">{chip.text}</span>

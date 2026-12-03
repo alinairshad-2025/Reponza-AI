@@ -10,7 +10,7 @@ const GITHUB_RE = /^https:\/\/github\.com\/[^/\s]+\/[^/\s]+/;
 const EXAMPLES = ["pallets/itsdangerous", "pallets/markupsafe", "expressjs/cors"];
 const repoName = (url) => url.replace(/\/+$/, "").split("/").pop().replace(/\.git$/, "");
 
-export default function UploadScreen({ onCreated, notice, theme, onToggleTheme }) {
+export default function UploadScreen({ onCreated, notice, theme, onToggleTheme, onPractice }) {
   const [mode, setMode] = useState("github");
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState("");
@@ -73,6 +73,11 @@ export default function UploadScreen({ onCreated, notice, theme, onToggleTheme }
         <button type="button" className="side-item on" onClick={() => { setMode("github"); setTimeout(() => urlInput.current?.focus(), 0); }}>
           <Icon name="plus" /><span className="side-label">New project</span>
         </button>
+        {onPractice && (
+          <button type="button" className="side-item" onClick={onPractice}>
+            <Icon name="code" /><span className="side-label">Practice and Debug</span>
+          </button>
+        )}
 
         {recent.length > 0 ? (
           <section className="recent" aria-label="Recent projects">

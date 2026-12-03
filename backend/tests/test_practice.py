@@ -172,6 +172,13 @@ def test_docker_problems_get_plain_messages():
     assert sandbox.docker_problem("Traceback ... ZeroDivisionError", 1) is None        # the learner's own failure is not Docker's
 
 
+def test_newer_docker_desktop_wording_is_also_recognised():
+    # Docker 28+ on Windows exits with code 1 (not 125) and uses this wording when Docker Desktop is switched off.
+    msg = ("failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct "
+           "and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.")
+    assert "not running" in sandbox.docker_problem(msg, 1)
+
+
 # ------------------------------------------------------------------ rate limit
 def test_rate_limiter_allows_a_burst_then_waits():
     rl = practice.RateLimiter(3)

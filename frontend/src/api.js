@@ -51,4 +51,8 @@ export const api = {
   startIndex: (id) => request(`/api/projects/${id}/index`, { method: "POST" }),
   indexStatus: (id) => request(`/api/projects/${id}/index/status`),
   ask: (id, question, signal) => request(`/api/projects/${id}/ask`, { ...json("POST", { question }), signal }),
+
+  // Practice and Debug
+  practiceStatus: () => request("/api/practice/status"),
+  practiceRun: (body, signal) => request("/api/practice/run", { ...json("POST", body), signal }),
 };
