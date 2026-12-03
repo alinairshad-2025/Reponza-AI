@@ -236,25 +236,6 @@
   .home-hero .bubble { margin-bottom: 44px; }
 }
 
-/* ---------- the walking Panda on the start page ---------- */
-.wp-floor { position: relative; flex: none; height: 176px; margin-top: 8px; }
-.wp-stage { position: absolute; inset: 0 0 14px 0; }
-.wp-walker { position: absolute; left: 0; bottom: 8px; width: 128px; display: flex; flex-direction: column; align-items: center; cursor: pointer; will-change: transform; touch-action: manipulation; }
-.wp-bubble { position: absolute; bottom: 100%; left: 50%; margin: 0 0 6px; translate: -50% 0; white-space: nowrap; }
-.wp-flip { transform: scaleX(var(--dir, 1)); }
-.wp-body { transform-origin: 50% 100%; }
-.wp-body .mascot img { animation: none; }
-.wp-shadow { position: absolute; bottom: -6px; left: 50%; width: 84px; height: 12px; margin-left: -42px; border-radius: 50%; background: color-mix(in srgb, var(--text) 20%, transparent); filter: blur(1.5px); }
-.wp-ground { position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: repeating-linear-gradient(90deg, var(--border-strong) 0 18px, transparent 18px 30px); }
-.wp-walker.is-walking .wp-body { animation: wp-step .52s ease-in-out infinite; }
-.wp-walker.is-walking .wp-shadow { animation: wp-shadow .52s ease-in-out infinite; }
-.wp-walker.is-hop .wp-body { animation: wp-jump .6s cubic-bezier(.3, 1.5, .5, 1); }
-@keyframes wp-step { 0% { transform: translateY(0) rotate(-5deg); } 25% { transform: translateY(-10px) rotate(0); } 50% { transform: translateY(0) rotate(5deg); } 75% { transform: translateY(-10px) rotate(0); } 100% { transform: translateY(0) rotate(-5deg); } }
-@keyframes wp-shadow { 25%, 75% { transform: scaleX(.78); opacity: .6; } }
-@keyframes wp-jump { 0% { transform: none; } 35% { transform: translateY(-36px) scaleY(1.06) rotate(-6deg); } 70% { transform: translateY(0) scaleY(.92); } 100% { transform: none; } }
-@media (max-width: 860px) { .wp-floor { height: 150px; } }
-@media (prefers-reduced-motion: reduce) { .wp-walker.is-walking .wp-body, .wp-walker.is-walking .wp-shadow, .wp-walker.is-hop .wp-body { animation: none; } }
-
 /* small Reponza mark, used where the chat needs a logo / avatar (no Panda inside the chat) */
 .brand-mark { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--text); color: var(--bg); font: 800 17px/1 var(--font-display); letter-spacing: -0.05em; }
 .avatar .brand-mark { width: 28px; height: 28px; font-size: 15px; }

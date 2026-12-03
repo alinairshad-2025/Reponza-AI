@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { api } from "../api.js";
 import { getRecent, removeRecent, timeAgo } from "../storage.js";
 import Mascot from "./Mascot.jsx";
-import WalkingPanda from "./WalkingPanda.jsx";
 import Icon, { IconButton } from "./Icons.jsx";
 import { Marker, MarkerProgress, Wordmark } from "./Brand.jsx";
 
@@ -109,6 +108,10 @@ export default function UploadScreen({ onCreated, notice, theme, onToggleTheme }
         </header>
 
         <div className="home-center">
+          <div className="home-hero">
+            <Mascot mood={mood} size={110} look title="Panda, your guide" />
+            <p className="bubble" role="status">{bubble}</p>
+          </div>
           <h1>Read someone else’s code without <Marker>getting lost</Marker>.</h1>
           <p className="lead">
             Give me a GitHub link or a ZIP and ask anything about it. I’ll point to the exact lines my answer came from, and tell you how sure I am.
@@ -162,8 +165,6 @@ export default function UploadScreen({ onCreated, notice, theme, onToggleTheme }
             </div>
           )}
         </div>
-
-        <WalkingPanda mood={mood} bubble={bubble} busy={Boolean(busy)} />
 
         <p className="fineprint home-foot">
           Public repositories only. Questions and code excerpts are sent to Google’s Gemini API, so please don’t upload private or confidential code.

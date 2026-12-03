@@ -48,7 +48,7 @@ def _with_retry(fn):
                 504,
             )
         except errors.APIError as e:
-            retryable = e.code in (429, 500, 503)
+            retryable = e.code in (429, 500, 503, 504)
             if retryable and attempt < len(RETRY_WAITS):
                 wait = RETRY_WAITS[attempt]
                 log.warning("Gemini error %s (%s) - retry %d in %ss", e.code, e.status, attempt + 1, wait)

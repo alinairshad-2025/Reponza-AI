@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import config
-from app.routers import projects, qa
+from app.routers import practice, projects, qa
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s [%(name)s] %(message)s")
 
@@ -19,6 +19,7 @@ app.add_middleware(
 
 app.include_router(projects.router)
 app.include_router(qa.router)
+app.include_router(practice.router)
 
 
 @app.get("/api/health")
