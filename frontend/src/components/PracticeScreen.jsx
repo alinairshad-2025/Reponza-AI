@@ -3,7 +3,6 @@ import Editor from "@monaco-editor/react";
 import { api } from "../api.js";
 import Icon, { IconButton, StopIcon } from "./Icons.jsx";
 import { MarkerProgress } from "./Brand.jsx";
-import Mascot from "./Mascot.jsx";
 import "../practice.css";
 
 // ---------------------------------------------------------------------------------------------
@@ -200,7 +199,7 @@ function ResultView({ result, onJump, onExplain, onApplyFix, onShowSolution, bus
   );
 }
 
-export default function PracticeScreen({ theme, onToggleTheme, onBack, hasProject = false }) {
+export default function PracticeScreen({ theme }) {
   const [code, setCode] = useState(() => readText(CODE_KEY, STARTER));
   const [stdin, setStdin] = useState(() => readText(STDIN_KEY, ""));
   const [prefs, setPrefs] = useState(readPrefs);
@@ -382,18 +381,9 @@ export default function PracticeScreen({ theme, onToggleTheme, onBack, hasProjec
   return (
     <div className="app practice">
       <header className="topbar">
-        <div className="tb-left">
-          <div className="brand"><Mascot size={38} title="Reponza" /></div>
-        </div>
-        <nav className="modes" aria-label="Modes">
-          <button type="button" className="mode" onClick={onBack} title={hasProject ? "Back to your project" : "Back to the home page"}>Explain</button>
-          <button type="button" className="mode mode-on" aria-current="page" aria-label="Practice and Debug" title="Practice and Debug">Practice</button>
-        </nav>
+        <div className="tb-left"><span className="tb-title">Practice and Debug</span></div>
         <div className="tb-right">
           <span className={`chip chip-${chip.tone}`} role="status">{chip.text}</span>
-          <span className="tb-tools">
-            <IconButton icon={theme === "dark" ? "sun" : "moon"} label={theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme"} onClick={onToggleTheme} />
-          </span>
         </div>
       </header>
 

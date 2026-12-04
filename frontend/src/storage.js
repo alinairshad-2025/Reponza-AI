@@ -34,6 +34,9 @@ export function removeRecent(id) {
   return next;
 }
 
+export const getSidebarCollapsed = () => { try { return localStorage.getItem("reponza.sidebar") === "collapsed"; } catch { return false; } };
+export const setSidebarCollapsed = (v) => { try { localStorage.setItem("reponza.sidebar", v ? "collapsed" : "open"); } catch { /* ignore */ } };
+
 export const DEFAULT_LAYOUT = { left: 264, right: 430, showLeft: true, showRight: true };
 export function getLayout() {
   const l = read(LAYOUT, {});

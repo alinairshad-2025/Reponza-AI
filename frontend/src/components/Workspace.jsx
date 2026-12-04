@@ -11,7 +11,6 @@ import CommandPalette from "./CommandPalette.jsx";
 import StatusBar from "./StatusBar.jsx";
 import Splitter from "./Splitter.jsx";
 import { MarkerProgress } from "./Brand.jsx";
-import Mascot from "./Mascot.jsx";
 import Icon, { IconButton } from "./Icons.jsx";
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -139,15 +138,7 @@ export default function Workspace({ projectId, theme, onToggleTheme, onNewProjec
   return (
     <div className="app">
       <header className="topbar">
-        <div className="tb-left">
-          <div className="brand"><Mascot size={38} title="Reponza" /></div>
-          <span className="tb-sep" aria-hidden="true">/</span>
-          <div className="tb-project" title={name}><span>{name || "Loading…"}</span></div>
-        </div>
-        <nav className="modes" aria-label="Modes">
-          <button type="button" className="mode mode-on" aria-current="page">Explain</button>
-          <button type="button" className="mode" onClick={onPractice} disabled={!onPractice} aria-label="Practice and Debug" title="Practice and Debug">Practice</button>
-        </nav>
+        <div className="tb-left"><span className="tb-title" title={name}>{name || "Loading…"}</span></div>
         <div className="tb-right">
           <button type="button" className="searchbox" onClick={() => setPaletteOpen(true)} aria-label="Search files or ask Panda" title="Search files or ask Panda">
             <Icon name="search" /><span>Search</span><kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
@@ -156,9 +147,7 @@ export default function Workspace({ projectId, theme, onToggleTheme, onNewProjec
           <span className="tb-tools">
             <IconButton icon="panelLeft" label="Show or hide the file list" active={layout.showLeft} onClick={() => setLayout((l) => ({ ...l, showLeft: !l.showLeft }))} />
             <IconButton icon="panelRight" label="Show or hide the chat" active={layout.showRight} onClick={() => setLayout((l) => ({ ...l, showRight: !l.showRight }))} />
-            <IconButton icon={theme === "dark" ? "sun" : "moon"} label={theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme"} onClick={onToggleTheme} />
           </span>
-          <button type="button" className="btn btn-small btn-new" onClick={onNewProject} aria-label="New project" title="Open another project"><Icon name="plus" size={14} />New</button>
         </div>
       </header>
 

@@ -1,4 +1,4 @@
-export default function StatusBar({ projectName, language, activePath, highlight, status }) {
+export default function StatusBar({ projectName, language, activePath, highlight }) {
   const marked = highlight && activePath === highlight.path;
   return (
     <footer className="statusbar">
@@ -9,7 +9,6 @@ export default function StatusBar({ projectName, language, activePath, highlight
       <span className="legend" aria-label="Confidence colours">
         <i className="sw sw-high" />High <i className="sw sw-medium" />Medium <i className="sw sw-low" />Low
       </span>
-      {status?.state === "ready" && status.chunk_count > 0 && <span>{status.chunk_count} sections indexed</span>}
     </footer>
   );
 }

@@ -1,23 +1,20 @@
 import { useRef, useState } from "react";
 import { api } from "../api.js";
-import { getRecent, removeRecent, timeAgo } from "../storage.js";
 import Mascot from "./Mascot.jsx";
-import Icon, { IconButton } from "./Icons.jsx";
-import { Marker, MarkerProgress, Wordmark } from "./Brand.jsx";
+import Icon from "./Icons.jsx";
+import { Marker, MarkerProgress } from "./Brand.jsx";
 
 const GITHUB_RE = /^https:\/\/github\.com\/[^/\s]+\/[^/\s]+/;
 // Small public repositories to try (fills the box, nothing is opened until the person presses Open).
 const EXAMPLES = ["pallets/itsdangerous", "pallets/markupsafe", "expressjs/cors"];
 const repoName = (url) => url.replace(/\/+$/, "").split("/").pop().replace(/\.git$/, "");
 
-export default function UploadScreen({ onCreated, notice, theme, onToggleTheme, onPractice }) {
+export default function UploadScreen({ onCreated, notice }) {
   const [mode, setMode] = useState("github");
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
-  const [recent, setRecent] = useState(getRecent);
-  const [collapsed, setCollapsed] = useState(false);
   const fileInput = useRef(null);
   const urlInput = useRef(null);
 
@@ -67,51 +64,8 @@ export default function UploadScreen({ onCreated, notice, theme, onToggleTheme, 
   );
 
   return (
-    <main className={`home${collapsed ? " is-collapsed" : ""}`}>
-      <aside className="home-side" aria-label="Projects">
-        <div className="home-brand"><Mascot head size={30} /><span className="side-label"><Wordmark /></span></div>
-        <button type="button" className="side-item on" onClick={() => { setMode("github"); setTimeout(() => urlInput.current?.focus(), 0); }}>
-          <Icon name="plus" /><span className="side-label">New project</span>
-        </button>
-        {onPractice && (
-          <button type="button" className="side-item" onClick={onPractice}>
-            <Icon name="code" /><span className="side-label">Practice and Debug</span>
-          </button>
-        )}
-
-        {recent.length > 0 ? (
-          <section className="recent" aria-label="Recent projects">
-            <h2>Pick up where you left off</h2>
-            <ul>
-              {recent.map((r) => (
-                <li key={r.id}>
-                  <button type="button" className="recent-open" onClick={() => onCreated(r.id, r.name)}>
-                    <Icon name="repo" /><span className="recent-name">{r.name}</span><span className="recent-time">{timeAgo(r.at)}</span>
-                  </button>
-                  <button type="button" className="recent-forget" aria-label={`Remove ${r.name} from the list`}
-                          onClick={() => setRecent(removeRecent(r.id))}><Icon name="x" size={14} /></button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : (
-          <div className="side-empty"><b>No projects yet</b>Open a repository on the right to start your first one.</div>
-        )}
-
-        <div className="side-foot">
-          <button type="button" className="side-item" aria-expanded={!collapsed} onClick={() => setCollapsed((c) => !c)}>
-            <Icon name="panelLeft" /><span className="side-label">Collapse</span>
-          </button>
-          <div className="side-user"><Mascot head size={28} /><span className="side-label"><b>Guest</b><small>Not signed in</small></span></div>
-        </div>
-      </aside>
-
+    <main className="home">
       <section className="home-main" aria-busy={Boolean(busy)}>
-        <header className="home-top">
-          <div className="home-top-brand"><Mascot head size={28} /><Wordmark /></div>
-          <IconButton icon={theme === "dark" ? "sun" : "moon"} label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={onToggleTheme} />
-        </header>
-
         <div className="home-center">
           <div className="home-hero">
             <Mascot mood={mood} size={110} look title="Panda, your guide" />

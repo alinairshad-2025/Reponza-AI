@@ -138,7 +138,7 @@ describe("welcome screen", () => {
     render(<App />);
     await userEvent.click(screen.getByRole("button", { name: "Remove blog from the list" }));
     expect(screen.queryByText("blog")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: /^shop/ }));
+    await userEvent.click(screen.getByRole("button", { name: "shop" }));
     await ready();
   });
 
