@@ -9,3 +9,4 @@ python-dotenv>=1.0
 PyJWT>=2.8
 google-auth>=2.30
 requests>=2.31
+psycopg[binary]>=3.2

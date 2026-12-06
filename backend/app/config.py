@@ -12,7 +12,13 @@ MAX_ZIP_BYTES = int(os.getenv("MAX_ZIP_MB", "50")) * 1024 * 1024
 MAX_FILES = int(os.getenv("MAX_FILES", "5000"))
 MAX_VIEW_BYTES = int(os.getenv("MAX_VIEW_KB", "512")) * 1024
 CLONE_TIMEOUT_SEC = int(os.getenv("CLONE_TIMEOUT_SEC", "120"))
-FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
+def parse_origins(value: str) -> list[str]:
+    """FRONTEND_ORIGIN may hold several web addresses separated by commas (e.g. your site and a preview site)."""
+    return [o.strip().rstrip("/") for o in (value or "").split(",") if o.strip()] or ["http://localhost:5173"]
+
+
+FRONTEND_ORIGINS = parse_origins(os.getenv("FRONTEND_ORIGIN", "http://localhost:5173"))
+FRONTEND_ORIGIN = FRONTEND_ORIGINS[0]   # the one used in links we send (password reset)
 
 # --- LLM (Gemini) ---
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
@@ -73,3 +79,12 @@ FETCH_IN_SANDBOX = os.getenv("FETCH_IN_SANDBOX", "auto").strip().lower()
 FETCH_IMAGE = os.getenv("FETCH_IMAGE", "alpine/git:latest")
 ANTIVIRUS = os.getenv("ANTIVIRUS", "auto").strip().lower()      # "auto" = use ClamAV when it is installed, "off" = never
 PROJECTS_PER_HOUR = int(os.getenv("PROJECTS_PER_HOUR", "20"))   # new projects one person may open per hour
+
+# --- Hosting ---
+# Set to false on a site that has no Docker (most free hosts): Practice and Debug then explains why it is off.
+PRACTICE_ENABLED = os.getenv("PRACTICE_ENABLED", "true").strip().lower() not in ("false", "0", "no", "off")
+
+# --- Where accounts are kept ---
+# Empty = a SQLite file in DATA_DIR (fine on your own computer). On a free host the disk is wiped on every restart, so
+# put a free PostgreSQL database address here instead (e.g. from Neon): postgresql://user:password@host/dbname?sslmode=require
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()

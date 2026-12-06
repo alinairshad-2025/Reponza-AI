@@ -44,3 +44,6 @@ failed run, an `explanation` (`what_happened`, `why`, `hint`, `fixed_code` only 
 decided by plain code, never by the model. If the model is unavailable, the run result is still returned with
 `explanation_error` explaining why there is no explanation. HTTP errors: 400 bad input, 429 too many runs or sandbox busy,
 503 Docker missing/not running/image not downloaded.
+
+## Deploying
+Free hosting (Vercel + Render + Neon): see [DEPLOY.md](DEPLOY.md).

@@ -156,7 +156,11 @@ def login(email: str, password: str, client: str = ""):
 # ---------- who owns which project ----------
 def register_project(project_id: str, user_id: str) -> None:
     with db.connect() as conn:
-        conn.execute("INSERT OR REPLACE INTO project_owners (project_id, user_id) VALUES (?, ?)", (project_id, user_id))
+        conn.execute(
+            "INSERT INTO project_owners (project_id, user_id) VALUES (?, ?) "
+            "ON CONFLICT (project_id) DO UPDATE SET user_id = excluded.user_id",
+            (project_id, user_id),
+        )
 
 
 def owns_project(project_id: str, user_id: str) -> bool:

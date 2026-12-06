@@ -346,3 +346,23 @@ def test_every_answer_carries_the_safety_headers():
     r = client.get("/api/health")
     assert r.headers["x-content-type-options"] == "nosniff" and r.headers["x-frame-options"] == "DENY"
     assert r.headers["referrer-policy"] == "no-referrer"
+
+
+# ---------------- hosting ----------------
+def test_several_website_addresses_can_be_allowed():
+    assert config.parse_origins("https://a.vercel.app/, https://b.example.com") == ["https://a.vercel.app", "https://b.example.com"]
+    assert config.parse_origins("") == ["http://localhost:5173"]
+
+
+def test_practice_can_be_switched_off_for_hosts_without_docker(monkeypatch):
+    monkeypatch.setattr(config, "PRACTICE_ENABLED", False)
+    status = client.get("/api/practice/status").json()
+    assert status["docker_available"] is False and "your own computer" in status["message"]
+    r = client.post("/api/practice/run", json={"code": "print(1)"})
+    assert r.status_code == 503 and "Docker" in r.json()["detail"]
+
+
+def test_sql_is_translated_for_postgres_and_rows_work_like_sqlite_rows():
+    assert db.to_postgres_sql("SELECT * FROM users WHERE email = ? AND id = ?") == "SELECT * FROM users WHERE email = %s AND id = %s"
+    row = db.Row(zip(["id", "name"], ["u1", "Ali"]))
+    assert row["name"] == "Ali" and row[0] == "u1" and tuple(row) == ("u1", "Ali") and row
