@@ -34,6 +34,23 @@ export function removeRecent(id) {
   return next;
 }
 
+// Recent projects and the last open project are kept per browser. When a different person signs in on
+// this browser, start their list empty instead of showing the previous person's projects.
+const OWNER = "reponza.owner";
+export function scopeToUser(userId) {
+  try {
+    if (localStorage.getItem(OWNER) !== userId) {
+      localStorage.removeItem(RECENT);
+      localStorage.removeItem(LAST_PROJECT);
+      localStorage.setItem(OWNER, userId);
+    }
+  } catch { /* ignore */ }
+}
+
+// The signed-in person's name and email, kept so the app can open at once while the login is re-checked.
+export const getCachedUser = () => read("reponza.user", null);
+export const setCachedUser = (user) => { try { user ? localStorage.setItem("reponza.user", JSON.stringify(user)) : localStorage.removeItem("reponza.user"); } catch { /* ignore */ } };
+
 export const getSidebarCollapsed = () => { try { return localStorage.getItem("reponza.sidebar") === "collapsed"; } catch { return false; } };
 export const setSidebarCollapsed = (v) => { try { localStorage.setItem("reponza.sidebar", v ? "collapsed" : "open"); } catch { /* ignore */ } };
 

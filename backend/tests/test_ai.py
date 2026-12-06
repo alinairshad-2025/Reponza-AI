@@ -15,9 +15,11 @@ os.environ["DATA_DIR"] = tempfile.mkdtemp()
 
 from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app  # noqa: E402
+from tests.auth_helper import authenticate  # noqa: E402
 from app.services import chunker, llm, qa  # noqa: E402
 
 client = TestClient(app)
+authenticate(client)
 DIM = 64
 
 

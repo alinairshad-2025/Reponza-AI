@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { api } from "../api.js";
 import Mascot from "./Mascot.jsx";
 import Icon from "./Icons.jsx";
-import { Marker, MarkerProgress } from "./Brand.jsx";
+import { MarkerProgress } from "./Brand.jsx";
 
 const GITHUB_RE = /^https:\/\/github\.com\/[^/\s]+\/[^/\s]+/;
 // Small public repositories to try (fills the box, nothing is opened until the person presses Open).
@@ -50,7 +50,6 @@ export default function UploadScreen({ onCreated, notice }) {
   }
 
   const mood = error ? "oops" : busy ? "reading" : "happy";
-  const bubble = error ? "Hmm, that didn't work." : busy ? "Give me a second…" : "Hi, I'm Panda.";
 
   const modeTabs = (
     <div className="segmented" role="tablist" aria-label="How to open a project">
@@ -67,14 +66,8 @@ export default function UploadScreen({ onCreated, notice }) {
     <main className="home">
       <section className="home-main" aria-busy={Boolean(busy)}>
         <div className="home-center">
-          <div className="home-hero">
-            <Mascot mood={mood} size={110} look title="Panda, your guide" />
-            <p className="bubble" role="status">{bubble}</p>
-          </div>
-          <h1>Read someone else’s code without <Marker>getting lost</Marker>.</h1>
-          <p className="lead">
-            Give me a GitHub link or a ZIP and ask anything about it. I’ll point to the exact lines my answer came from, and tell you how sure I am.
-          </p>
+          <Mascot mood={mood} size={64} look title="Panda, your guide" />
+          <h1>What code do you want to read?</h1>
 
           {notice && <p className="banner banner-info" role="status">{notice}</p>}
           {error && <p className="banner banner-error" role="alert">{error}</p>}
@@ -83,7 +76,7 @@ export default function UploadScreen({ onCreated, notice }) {
             {mode === "github" ? (
               <form onSubmit={submitUrl}>
                 <label htmlFor="repo-url" className="sr-only">GitHub repository</label>
-                <input id="repo-url" ref={urlInput} type="url" placeholder="Paste a public GitHub link, like https://github.com/user/repo" value={url}
+                <input id="repo-url" ref={urlInput} type="url" placeholder="Paste a GitHub link" value={url}
                        onChange={(e) => setUrl(e.target.value)} disabled={Boolean(busy)} autoComplete="off" spellCheck="false" />
                 <div className="composer-foot">
                   {modeTabs}
@@ -98,7 +91,7 @@ export default function UploadScreen({ onCreated, notice }) {
                   onDragLeave={() => setDragging(false)}
                   onDrop={(e) => { e.preventDefault(); setDragging(false); if (!busy) submitZip(e.dataTransfer.files?.[0]); }}
                 >
-                  <p>Drop a ZIP of your project here</p>
+                  <p>Drop a ZIP here</p>
                   <button className="btn" type="button" disabled={Boolean(busy)} onClick={() => fileInput.current?.click()}>Choose a ZIP file</button>
                   <input ref={fileInput} type="file" accept=".zip,application/zip" hidden aria-label="ZIP file"
                          onChange={(e) => { submitZip(e.target.files?.[0]); e.target.value = ""; }} />
@@ -117,7 +110,6 @@ export default function UploadScreen({ onCreated, notice }) {
 
           {mode === "github" && !busy && (
             <div className="chips-row">
-              <span className="try">Try one</span>
               {EXAMPLES.map((e) => (
                 <button key={e} type="button" className="ex-chip" onClick={() => { setUrl(`https://github.com/${e}`); urlInput.current?.focus(); }}>{e}</button>
               ))}
@@ -126,7 +118,7 @@ export default function UploadScreen({ onCreated, notice }) {
         </div>
 
         <p className="fineprint home-foot">
-          Public repositories only. Questions and code excerpts are sent to Google’s Gemini API, so please don’t upload private or confidential code.
+          Public repositories only. Code excerpts are sent to Google’s Gemini, so don’t upload private or confidential code.
         </p>
       </section>
     </main>

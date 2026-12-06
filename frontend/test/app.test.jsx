@@ -47,6 +47,7 @@ function mockBackend({ states = [{ state: "ready", chunk_count: 3 }], overviewSt
     const method = opts.method || "GET";
     calls.push(`${method} ${path}`);
     const ok = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
+    if (path === "/api/auth/me") return ok({ user: { id: "u1", name: "Alina Irshad", email: "alina@example.com" } });
     if (path.endsWith("/overview")) return overviewStatus === 200 ? ok(overview) : ok({ detail: "Project not found." }, overviewStatus);
     if (path.endsWith("/tree")) return ok(tree);
     if (path.endsWith("/index/status")) { const s = states[Math.min(idx++, states.length - 1)]; return ok(s); }
@@ -67,7 +68,11 @@ function mockBackend({ states = [{ state: "ready", chunk_count: 3 }], overviewSt
 
 const openProject = () => localStorage.setItem("reponza.project", ID);
 const ready = () => screen.findByText("Ready", { selector: ".chip" });
-beforeEach(() => { localStorage.clear(); delete document.documentElement.dataset.theme; });
+beforeEach(() => {
+  localStorage.clear(); delete document.documentElement.dataset.theme;
+  localStorage.setItem("reponza.token", "test-token"); localStorage.setItem("reponza.owner", "u1"); // a person is signed in
+  localStorage.setItem("reponza.user", JSON.stringify({ id: "u1", name: "Alina Irshad", email: "alina@example.com" }));
+});
 afterEach(() => cleanup());
 
 describe("pure helpers", () => {
@@ -111,7 +116,7 @@ describe("welcome screen", () => {
     await userEvent.type(screen.getByLabelText("GitHub repository"), "https://example.com/x/y");
     await userEvent.click(screen.getByRole("button", { name: "Open repository" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("public GitHub link");
-    expect(calls).toEqual([]);
+    expect(calls.filter((c) => !c.includes("/api/auth/"))).toEqual([]);
   });
 
   it("opens a repository, remembers it and shows the workspace", async () => {

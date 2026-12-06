@@ -1,5 +1,14 @@
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
+// The login token lives in localStorage and is sent with every request.
+const TOKEN_KEY = "reponza.token";
+export const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } };
+export const setToken = (t) => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ } };
+
+// App.jsx registers what should happen when the server says "please sign in" (an expired or removed login).
+let onUnauthorized = null;
+export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
+
 export class ApiError extends Error {
   constructor(message, status) {
     super(message);
@@ -7,10 +16,12 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, options = {}) {
+async function request(path, { publicRoute = false, ...options } = {}) {
+  const token = getToken();
+  const headers = { ...(options.headers || {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) };
   let res;
   try {
-    res = await fetch(`${BASE}${path}`, options);
+    res = await fetch(`${BASE}${path}`, { ...options, headers });
   } catch (e) {
     if (e?.name === "AbortError") throw e; // the user pressed Stop
 
@@ -27,6 +38,7 @@ async function request(path, options = {}) {
     } catch {
       /* keep default message */
     }
+    if (res.status === 401 && !publicRoute && onUnauthorized) onUnauthorized();
     throw new ApiError(detail, res.status);
   }
   return res.status === 204 ? null : res.json();
@@ -39,6 +51,15 @@ const json = (method, body) => ({
 });
 
 export const api = {
+  // Accounts (publicRoute: a wrong password must show a message, not sign the person out)
+  signup: (name, email, password) => request("/api/auth/signup", { ...json("POST", { name, email, password }), publicRoute: true }),
+  login: (email, password) => request("/api/auth/login", { ...json("POST", { email, password }), publicRoute: true }),
+  me: () => request("/api/auth/me", { publicRoute: true }),
+  authConfig: () => request("/api/auth/config", { publicRoute: true }),
+  google: (credential) => request("/api/auth/google", { ...json("POST", { credential }), publicRoute: true }),
+  forgot: (email) => request("/api/auth/forgot", { ...json("POST", { email }), publicRoute: true }),
+  reset: (token, password) => request("/api/auth/reset", { ...json("POST", { token, password }), publicRoute: true }),
+
   createFromGithub: (url) => request("/api/projects/github", json("POST", { url })),
   createFromZip: (file) => {
     const form = new FormData();

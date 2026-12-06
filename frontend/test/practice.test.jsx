@@ -52,7 +52,11 @@ const openPractice = async () => {
 };
 const runButton = () => screen.getByRole("button", { name: "Run" });
 
-beforeEach(() => { localStorage.clear(); delete document.documentElement.dataset.theme; });
+beforeEach(() => {
+  localStorage.clear(); delete document.documentElement.dataset.theme;
+  localStorage.setItem("reponza.token", "test-token"); localStorage.setItem("reponza.owner", "u1"); // a person is signed in
+  localStorage.setItem("reponza.user", JSON.stringify({ id: "u1", name: "Alina Irshad", email: "alina@example.com" }));
+});
 afterEach(() => cleanup());
 
 describe("Practice and Debug", () => {

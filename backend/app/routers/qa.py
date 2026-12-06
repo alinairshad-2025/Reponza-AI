@@ -1,6 +1,7 @@
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel
 
+from app.security import current_user, require_project
 from app.services import indexer, ingest, llm, qa
 
 router = APIRouter(prefix="/api", tags=["ai"])
@@ -10,7 +11,8 @@ class AskRequest(BaseModel):
     question: str
 
 
-def _check_project(project_id: str) -> None:
+def _check_project(project_id: str, user: dict) -> None:
+    require_project(project_id, user)
     try:
         ingest.project_repo_path(project_id)
     except ingest.IngestError as e:
@@ -18,8 +20,8 @@ def _check_project(project_id: str) -> None:
 
 
 @router.post("/projects/{project_id}/index", status_code=202)
-def start_indexing(project_id: str, background: BackgroundTasks):
-    _check_project(project_id)
+def start_indexing(project_id: str, background: BackgroundTasks, user: dict = Depends(current_user)):
+    _check_project(project_id, user)
     try:
         indexer.mark_started(project_id)
     except indexer.IndexBusy:
@@ -29,14 +31,14 @@ def start_indexing(project_id: str, background: BackgroundTasks):
 
 
 @router.get("/projects/{project_id}/index/status")
-def index_status(project_id: str):
-    _check_project(project_id)
+def index_status(project_id: str, user: dict = Depends(current_user)):
+    _check_project(project_id, user)
     return indexer.read_status(project_id)
 
 
 @router.post("/projects/{project_id}/ask")
-def ask(project_id: str, body: AskRequest):
-    _check_project(project_id)
+def ask(project_id: str, body: AskRequest, user: dict = Depends(current_user)):
+    _check_project(project_id, user)
     try:
         return qa.ask(project_id, body.question)
     except ValueError as e:
@@ -54,7 +56,7 @@ def ask(project_id: str, body: AskRequest):
 
 
 @router.get("/llm/check")
-def llm_check():
+def llm_check(user: dict = Depends(current_user)):
     """Quick self-test: verifies the API key and both model names before indexing."""
     try:
         client = llm.get_llm()

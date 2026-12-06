@@ -5,7 +5,7 @@ import Icon, { IconButton } from "./Icons.jsx";
 // recent projects, and the theme switch. It stays put while the screen on its right changes.
 export default function Sidebar({
   view, projectId, recent, collapsed, onToggle,
-  onNew, onExplain, onPractice, onOpen, onForget, theme, onToggleTheme,
+  onNew, onExplain, onPractice, onOpen, onForget, theme, onToggleTheme, user, onSignOut,
 }) {
   const dark = theme === "dark";
   return (
@@ -52,6 +52,13 @@ export default function Sidebar({
                 title={dark ? "Switch to the light theme" : "Switch to the dark theme"} onClick={onToggleTheme}>
           <Icon name={dark ? "sun" : "moon"} /><span className="side-label">{dark ? "Light mode" : "Dark mode"}</span>
         </button>
+        {user && (
+          <div className="side-user">
+            <span className="side-avatar" aria-hidden="true">{(user.name || "?").trim().charAt(0).toUpperCase()}</span>
+            <span className="side-user-text"><b>{user.name}</b><small>{user.email}</small></span>
+            <IconButton icon="logout" label="Sign out" onClick={onSignOut} />
+          </div>
+        )}
       </div>
     </aside>
   );

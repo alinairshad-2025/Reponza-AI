@@ -6,3 +6,6 @@ pytest==8.3.4
 google-genai>=1.0
 numpy>=1.26
 python-dotenv>=1.0
+PyJWT>=2.8
+google-auth>=2.30
+requests>=2.31

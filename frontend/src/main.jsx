@@ -5,6 +5,7 @@ import "./styles.css";
 import "./skin.css";
 import "./themes/panda.css";
 import "./landing.css";
+import "./auth.css";
 import { BRAND } from "./mascot.config.js";
 
 document.documentElement.dataset.brand = BRAND.id;

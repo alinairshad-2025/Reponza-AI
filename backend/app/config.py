@@ -43,3 +43,33 @@ SANDBOX_MAX_CONCURRENT = int(os.getenv("SANDBOX_MAX_CONCURRENT", "2"))
 RUNS_PER_MINUTE = int(os.getenv("RUNS_PER_MINUTE", "20"))
 
 PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
+
+# --- Accounts (sign up / sign in) ---
+# Used to sign login tokens. If empty, a random one is created once and kept in DATA_DIR/.auth_secret.
+AUTH_SECRET = os.getenv("AUTH_SECRET", "").strip()
+TOKEN_DAYS = int(os.getenv("TOKEN_DAYS", "7"))
+LOGIN_ATTEMPTS = int(os.getenv("LOGIN_ATTEMPTS", "8"))        # wrong passwords allowed ...
+LOGIN_WINDOW_SEC = int(os.getenv("LOGIN_WINDOW_SEC", "300"))  # ... per email + address in this many seconds
+
+# --- Google sign-in: the "Client ID" of an OAuth client made in Google Cloud Console (see README) ---
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+
+# --- Forgot password: how the reset link is emailed. With SMTP_HOST empty, the link is printed in the backend terminal instead. ---
+RESET_MINUTES = int(os.getenv("RESET_MINUTES", "30"))
+RESET_REQUESTS = int(os.getenv("RESET_REQUESTS", "5"))        # reset emails allowed per address in the window above
+SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER = os.getenv("SMTP_USER", "").strip()
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SMTP_FROM = os.getenv("SMTP_FROM", "").strip() or SMTP_USER
+
+# --- Safety checks on every imported project (link check, isolated download, file scan) ---
+MAX_REPO_MB = int(os.getenv("MAX_REPO_MB", "150"))              # size of a project once downloaded / unpacked
+MAX_REPO_FILES = int(os.getenv("MAX_REPO_FILES", "20000"))
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()            # optional: more GitHub API calls per hour for the "does it exist" check
+# Where the download runs: "auto" = in a throw-away Docker box when Docker is ready (else a hardened local download),
+# "always" = refuse to download without the box, "never" = hardened local download only.
+FETCH_IN_SANDBOX = os.getenv("FETCH_IN_SANDBOX", "auto").strip().lower()
+FETCH_IMAGE = os.getenv("FETCH_IMAGE", "alpine/git:latest")
+ANTIVIRUS = os.getenv("ANTIVIRUS", "auto").strip().lower()      # "auto" = use ClamAV when it is installed, "off" = never
+PROJECTS_PER_HOUR = int(os.getenv("PROJECTS_PER_HOUR", "20"))   # new projects one person may open per hour

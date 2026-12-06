@@ -13,11 +13,13 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app import config  # noqa: E402
 from app.main import app  # noqa: E402
+from tests.auth_helper import authenticate  # noqa: E402
 from app.services import explain, llm, practice, run_analysis, sandbox  # noqa: E402
 from app.services.sandbox import SandboxResult, SandboxUnavailable  # noqa: E402
 from tests.practice_samples import SAMPLES  # noqa: E402
 
 client = TestClient(app)
+authenticate(client)
 
 
 def result(name=None, **kw) -> SandboxResult:

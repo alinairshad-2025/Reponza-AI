@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from app.security import current_user
 from app.services import practice, sandbox
 
 router = APIRouter(prefix="/api/practice", tags=["practice"])
@@ -16,13 +17,13 @@ class RunRequest(BaseModel):
 
 
 @router.get("/status")
-def status():
+def status(user: dict = Depends(current_user)):
     """Is Docker running and is the sandbox image downloaded? Use it to show a helpful message."""
     return sandbox.docker_status()
 
 
 @router.post("/run")
-def run(body: RunRequest, request: Request):
+def run(body: RunRequest, request: Request, user: dict = Depends(current_user)):
     client = request.client.host if request.client else "unknown"
     try:
         return practice.run_practice(

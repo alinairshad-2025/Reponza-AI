@@ -1,5 +1,6 @@
 """Repository ingestion: clone a GitHub repo or extract an uploaded ZIP."""
 import json
+import logging
 import re
 import shutil
 import subprocess
@@ -8,16 +9,30 @@ import zipfile
 from pathlib import Path
 
 from app import config
+from app.services import fetcher, linkguard, repoguard
 from app.services.filters import is_ignored_dir
 
 GITHUB_URL_RE = re.compile(
     r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?(\.git)?/?$"
 )
+log = logging.getLogger("reponza.ingest")
 PROJECT_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 
 
 class IngestError(Exception):
     """Raised for user-facing ingestion problems (bad URL, bad ZIP, too big...)."""
+
+
+class BlockedError(IngestError):
+    """A safety check refused the project. `str(error)` is the plain message for the person;
+    `reason` says why and goes only into the private security log."""
+
+    def __init__(self, reason: str, message: str):
+        super().__init__(message)
+        self.reason = reason
+
+
+SAFETY_MESSAGE = "This project could not be opened because it did not pass our safety checks."
 
 
 def new_project_dir(name: str = "project") -> tuple[str, Path]:
@@ -37,33 +52,38 @@ def project_repo_path(project_id: str) -> Path:
     return repo
 
 
+def _record_guard(root: Path, report: "repoguard.Report", how: str = "") -> None:
+    meta_path = root / "meta.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta["guard"] = {**report.as_dict(), **({"fetched": how} if how else {})}
+    meta_path.write_text(json.dumps(meta), encoding="utf-8")
+
+
 def clone_github(url: str) -> str:
-    url = url.strip()
-    if not GITHUB_URL_RE.match(url):
-        raise IngestError(
-            "Please provide a valid public GitHub URL, e.g. https://github.com/user/repo"
-        )
-    repo_name = url.rstrip("/").split("/")[-1].removesuffix(".git")
+    """Link check -> does it exist on GitHub -> download in an isolated box -> scan the files. Any step may refuse."""
+    try:
+        owner, repo_name, clean_url = linkguard.screen_github_url(url)
+    except linkguard.BadLink as e:
+        raise BlockedError(e.reason, "Please provide a valid public GitHub URL, e.g. https://github.com/user/repo")
+    linkguard.check_repo_exists(owner, repo_name)
     project_id, root = new_project_dir(repo_name)
     repo = root / "repo"
     try:
-        subprocess.run(
-            ["git", "clone", "--depth", "1", "--", url, str(repo)],
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=config.CLONE_TIMEOUT_SEC,
-        )
-    except subprocess.TimeoutExpired:
+        how = fetcher.fetch_repo(clean_url, repo)
+        report = repoguard.scan_tree(repo)
+        _record_guard(root, report, how)
+        log.info("Opened %s/%s: downloaded in the %s, %d files kept, %d programs and %d links removed",
+                 owner, repo_name, "Docker box" if how == "box" else "hardened local clone (no Docker box)",
+                 report.files, report.removed_programs, report.removed_links)
+    except fetcher.FetchError as e:
         shutil.rmtree(root, ignore_errors=True)
-        raise IngestError("Cloning took too long. Try a smaller repository.")
-    except subprocess.CalledProcessError:
+        raise IngestError(str(e))
+    except repoguard.GuardFailed as e:
         shutil.rmtree(root, ignore_errors=True)
-        raise IngestError("Could not clone the repository. Is it public and the URL correct?")
-    except FileNotFoundError:
+        raise BlockedError(e.reason, SAFETY_MESSAGE)
+    except BaseException:
         shutil.rmtree(root, ignore_errors=True)
-        raise IngestError("git is not installed on the server.")
-    shutil.rmtree(repo / ".git", ignore_errors=True)
+        raise
     return project_id
 
 
@@ -90,7 +110,13 @@ def extract_zip(zip_path: Path, name: str = "project") -> str:
     except IngestError:
         shutil.rmtree(root, ignore_errors=True)
         raise
+    try:
+        report = repoguard.scan_tree(repo)
+    except repoguard.GuardFailed as e:
+        shutil.rmtree(root, ignore_errors=True)
+        raise BlockedError(e.reason, SAFETY_MESSAGE)
     _flatten_single_root(repo)
+    _record_guard(root, report, "zip")
     return project_id
 
 
