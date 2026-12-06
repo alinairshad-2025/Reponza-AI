@@ -1,0 +1,28 @@
+# Render "Blueprint": New > Blueprint > pick this repository. Free plan; see DEPLOY.md.
+services:
+  - type: web
+    name: reponza-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile   # paths are from the repository's top folder
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: AUTH_SECRET            # signs logins; made once by Render and kept across restarts
+        generateValue: true
+      - key: DATABASE_URL           # the Neon database address (accounts live there, not on Render's wiped disk)
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FRONTEND_ORIGIN        # the website address, e.g. https://reponza.vercel.app (no trailing slash)
+        sync: false
+      - key: GOOGLE_CLIENT_ID       # optional: leave empty to hide "Continue with Google"
+        sync: false
+      - key: PRACTICE_ENABLED       # no Docker on a free host
+        value: "false"
+      - key: FETCH_IN_SANDBOX
+        value: never
+      - key: MAX_REPO_MB
+        value: "100"
