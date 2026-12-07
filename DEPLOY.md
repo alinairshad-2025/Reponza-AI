@@ -2,54 +2,81 @@
 
 | Part | Where | Why |
 |---|---|---|
-| Website (React) | **Vercel** (free) | static site, fast, free HTTPS |
-| Backend (FastAPI) | **Render** (free web service, Docker) | runs Python, no credit card |
-| Accounts | **Neon** (free PostgreSQL) | Render's free disk is wiped on every restart, so accounts must live elsewhere |
+| Website (React) | **Vercel** (Hobby, free) | static site, free HTTPS |
+| Backend (FastAPI) | **FastAPI Cloud** (Hobby, free) — or Render, see the end | made for FastAPI, deploys with one command |
+| Accounts | **Neon** (free PostgreSQL) | the backend's disk is temporary, accounts must live elsewhere |
 | Language model | Google Gemini API key | as on your computer |
 
-## What to expect on the free plans (read this before your demo)
+## What to expect on the free plans (read before a demo)
 
-* **The backend falls asleep after 15 minutes without visitors** and takes about a minute to wake up. Open the site a few minutes before a demo. A free monitor such as UptimeRobot, pinging `https://<your-api>/api/health` every 5 minutes, keeps it awake (one always-awake service fits inside Render's 750 free hours per month).
-* **Imported projects and their search index are temporary.** They sit on Render's disk, which is wiped on restart. Accounts are safe (they are in Neon); a person just opens the repository again. The app already says "that project is no longer on the server" and removes it from the list.
-* **Practice and Debug is switched off online** (a free host has no Docker). It works when you run Reponza on your own computer. Repositories are downloaded with the hardened local clone instead of the Docker box; the link check and the file scan still run.
-* Free plans change. Check the current limits on each provider's pricing page.
+* **FastAPI Cloud Hobby:** one small instance (0.1 CPU, 500 MiB). It **scales to zero when idle**, so the first request after a pause is slow (a few seconds). Included each month: 180 instance-hours, 5 GB outbound data, 500 build minutes. Limits can change: see fastapicloud.com/docs (Billing).
+* **Imported projects and their search index are temporary.** They live on the instance's disk, which is cleared when the app scales to zero or is redeployed. Accounts are safe (Neon). A person just opens the repository again; the app already says "that project is no longer on the server" and removes it from the list.
+* **Keep the app at ONE replica** (step 5). Projects sit on one instance's disk; a second instance would not know them.
+* **Practice and Debug is off online** (no Docker on the host). It works on your own computer.
+* Repositories are downloaded as GitHub's zip (the host may have no git). The link check and the file scan still run.
 
 ## 1. Put the code on GitHub
-Create a repository (it can be private) and push the project. `.env` and `backend/data/` are already ignored by `.gitignore`, so no keys are uploaded.
+Private is fine. `.env` and `backend/data/` are ignored, so no keys are uploaded.
 
 ## 2. Accounts database (Neon)
-1. Sign up at neon.com (no card). Create a project.
-2. Copy the **connection string** (it starts with `postgresql://` and ends with `?sslmode=require`).
-3. Keep it for step 3. The tables are created automatically the first time the backend starts.
+Create a project at neon.com (Singapore region is closest to Pakistan) and copy the **connection string** (`postgresql://…?sslmode=require`). The tables are created automatically on first start.
 
-## 3. Backend on Render
-1. Sign up at render.com, then **New > Blueprint** and pick your repository. It reads `render.yaml`.
-2. Fill in the variables Render asks for:
-   * `DATABASE_URL` = the Neon connection string
-   * `GEMINI_API_KEY` = your key
-   * `FRONTEND_ORIGIN` = put `https://placeholder.vercel.app` for now (you set the real one in step 5)
-   * `GOOGLE_CLIENT_ID` = your Client ID, or leave empty
-3. Deploy. When it is live, open `https://<name>.onrender.com/api/health`: it should show `{"status":"ok"}`. That address is your **backend address**.
+## 3. Backend on FastAPI Cloud
+In a terminal, inside the `backend` folder with your virtual environment on:
 
-## 4. Website on Vercel
-1. Sign up at vercel.com, **Add New > Project**, pick the repository.
-2. **Root Directory:** `frontend`. Framework: Vite (detected). Build command `npm run build`, output `dist`.
-3. Environment variable: `VITE_API_URL` = your backend address from step 3 (no trailing slash).
-4. Deploy. The address Vercel gives you (e.g. `https://reponza.vercel.app`) is your **website address**.
+```
+pip install -r requirements.txt
+fastapi login
+fastapi deploy
+```
+* `requirements.txt` has `fastapi[standard]`, which includes the `fastapi` deploy tool. `login` opens the browser.
+* `deploy` asks for a team (your Hobby team) and an app name, uploads the code, builds it and prints the address, e.g. `https://reponza-api.fastapicloud.dev`. That is your **backend address**. (`.fastapicloudignore` keeps `.env`, tests and `.venv` out of the upload.)
+* The app is found automatically at `app/main.py`.
 
-## 5. Tell the backend where the website is
-In Render > your service > Environment, set `FRONTEND_ORIGIN` to the website address (exactly, no trailing slash, e.g. `https://reponza.vercel.app`) and save. Render redeploys. Several addresses can be listed, separated by commas. Without this the browser blocks every request (a CORS error in the console).
+## 4. Settings (environment variables)
+Dashboard: dashboard.fastapicloud.com > your app > **Environment Variables**, or the command line. Secrets are write-only.
 
-## 6. Google sign-in (optional)
-In Google Cloud Console > Google Auth Platform > Clients > your client, add the website address under **Authorized JavaScript origins** (keep `http://localhost:5173` too). Changes can take a few minutes.
+```
+fastapi cloud env set --secret DATABASE_URL "<the Neon connection string>"
+fastapi cloud env set --secret GEMINI_API_KEY "<your key>"
+fastapi cloud env set --secret AUTH_SECRET "<a long random value>"
+fastapi cloud env set PRACTICE_ENABLED false
+fastapi cloud env set FETCH_IN_SANDBOX never
+fastapi cloud env set TRUST_PROXY true
+fastapi cloud env set DATA_DIR /tmp/reponza
+fastapi cloud env set MAX_REPO_MB 100
+fastapi cloud env set FRONTEND_ORIGIN https://placeholder.vercel.app
+fastapi cloud env set GOOGLE_CLIENT_ID "<your client id>"      # optional
+```
+* A random `AUTH_SECRET`: `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Without it everybody is signed out whenever the app restarts.
+* Afterwards run `fastapi deploy` again (or redeploy in the dashboard) so the settings are used.
+* Check `https://<your-backend>.fastapicloud.dev/api/health`: it should show `{"status":"ok"}`.
 
-## 7. Password-reset emails (optional)
-Without SMTP settings the reset link is only printed in Render's **Logs**. For real emails add `SMTP_HOST=smtp.gmail.com`, `SMTP_USER`, `SMTP_PASSWORD` (a Google app password) and `SMTP_FROM` in Render's environment.
+## 5. One replica only
+Dashboard > your app > **Compute** > **Autoscaling**: set the maximum replicas to **1** and click **Update**.
+
+## 6. Website on Vercel
+1. vercel.com > **Add New > Project** > pick the repository.
+2. **Root Directory:** `frontend`. Framework Vite, build `npm run build`, output `dist`.
+3. Environment variable `VITE_API_URL` = your backend address (no trailing slash).
+4. Deploy. The address Vercel gives is your **website address** (e.g. `https://reponza.vercel.app`).
+
+## 7. Tell the backend where the website is
+Set `FRONTEND_ORIGIN` to the website address (exactly, no trailing slash), then redeploy the backend. Without it the browser blocks every request (a CORS error in the console). Several addresses may be listed, separated by commas.
+
+## 8. Google sign-in (optional)
+Google Cloud Console > Google Auth Platform > Clients > your client > add the website address under **Authorized JavaScript origins** (keep `http://localhost:5173`).
+
+## 9. Password-reset emails (optional)
+Without SMTP settings the reset link is only printed in the app's logs (`fastapi cloud logs`). For real emails set `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` (a Google app password) and `SMTP_FROM`.
 
 ## Check it works
-1. Open the website, create an account, sign out and sign in again.
+1. Open the website, create an account, sign out, sign in.
 2. Import `pallets/itsdangerous` and ask a question.
-3. Wait 20 minutes, open the site again and sign in: your account should still exist (the first request is slow while the backend wakes up).
+3. Leave it 20 minutes, sign in again: the account is still there (the first request is slow while the app wakes up).
 
-## Keeping the full version for the demo
-Everything (including Practice and Debug and the Docker download box) works when you run it on your own computer with Docker Desktop, as during development. A free tunnel such as Cloudflare Tunnel can show that to someone else, but the address changes each run, so the website's `VITE_API_URL` would need to change too.
+## Alternative: Render (Docker)
+`render.yaml` and `backend/Dockerfile` are included for Render's free web service (Render may ask for a card to verify your identity). It needs the same settings as step 4 (its dashboard asks for them from `render.yaml`) and the same Neon database.
+
+## The full version for a demo
+Everything, including Practice and Debug and the Docker download box, works on your own computer with Docker Desktop.

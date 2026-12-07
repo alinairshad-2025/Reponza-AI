@@ -19,6 +19,19 @@ app.add_middleware(
 
 db.init()
 
+if config.TRUST_PROXY:
+    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="*")
+
+if config.DATABASE_URL and not config.AUTH_SECRET:
+    import logging
+
+    logging.getLogger("reponza").warning(
+        "AUTH_SECRET is not set. On a host whose disk is wiped, a new secret is made at every start "
+        "and everybody is signed out. Set AUTH_SECRET to a long random value."
+    )
+
 
 @app.middleware("http")
 async def safe_headers(request, call_next):

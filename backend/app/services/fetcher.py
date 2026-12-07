@@ -12,7 +12,10 @@ import tarfile
 import tempfile
 import time
 import uuid
+import zipfile
 from pathlib import Path, PurePosixPath
+
+import httpx
 
 from app import config
 from app.services import sandbox
@@ -161,8 +164,82 @@ def local_clone(url: str, dest: Path, protocol: str = "https") -> None:
     shutil.rmtree(Path(dest) / ".git", ignore_errors=True)
 
 
+# ---------- download without git: GitHub's own zip of the latest files ----------
+ZIP_HOSTS = {"github.com", "codeload.github.com"}
+MAX_REDIRECTS = 4
+
+
+def _zip_url(url: str) -> str:
+    return url.rstrip("/") + "/archive/HEAD.zip"
+
+
+def zip_download(url: str, dest: Path, client: httpx.Client | None = None) -> None:
+    """Fetch https://github.com/<owner>/<repo> as a zip, check it, and unpack it into `dest`.
+    Redirects are followed one by one and only to GitHub's own hosts; the size is limited while it downloads."""
+    own_client = client is None
+    client = client or httpx.Client(timeout=httpx.Timeout(30.0), follow_redirects=False)
+    limit = config.MAX_REPO_MB * 1024 * 1024
+    deadline = time.monotonic() + config.CLONE_TIMEOUT_SEC
+    target = _zip_url(url)
+    with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tmp:
+        zip_path = Path(tmp.name)
+    try:
+        for _ in range(MAX_REDIRECTS + 1):
+            parts = httpx.URL(target)
+            if parts.scheme != "https" or parts.host not in ZIP_HOSTS:
+                raise FetchError("Could not download the repository. Is it public and the URL correct?")
+            try:
+                with client.stream("GET", target, headers={"User-Agent": "reponza-ai"}) as r:
+                    if r.is_redirect:
+                        target = str(httpx.URL(target).join(r.headers.get("location", "")))
+                        continue
+                    if r.status_code != 200:
+                        raise FetchError("Could not download the repository. Is it public and the URL correct?")
+                    size = 0
+                    with open(zip_path, "wb") as out:
+                        for chunk in r.iter_bytes(64 * 1024):
+                            size += len(chunk)
+                            if size > limit or time.monotonic() > deadline:
+                                raise FetchError(f"That repository is too large (more than {config.MAX_REPO_MB} MB of code).")
+                            out.write(chunk)
+                break
+            except httpx.HTTPError:
+                raise FetchError("Could not reach GitHub. Please try again.")
+        else:
+            raise FetchError("Could not download the repository. Is it public and the URL correct?")
+        _safe_unzip(zip_path, Path(dest))
+    finally:
+        zip_path.unlink(missing_ok=True)
+        if own_client:
+            client.close()
+
+
+def _safe_unzip(zip_path: Path, dest: Path) -> None:
+    """Unpack GitHub's zip (everything sits in one folder `repo-<commit>/`) into `dest`, skipping links."""
+    limit = config.MAX_REPO_MB * 1024 * 1024
+    try:
+        zf = zipfile.ZipFile(zip_path)
+    except zipfile.BadZipFile:
+        raise FetchError("GitHub sent something that is not a zip file.")
+    with zf:
+        members = [m for m in zf.infolist() if not m.is_dir()]
+        if len(members) > config.MAX_REPO_FILES or sum(m.file_size for m in members) > limit:
+            raise FetchError(f"That repository is too large (more than {config.MAX_REPO_MB} MB of code).")
+        dest.mkdir(parents=True, exist_ok=True)
+        for m in members:
+            parts = PurePosixPath(m.filename).parts
+            if m.filename.startswith("/") or ".." in parts or "\\" in m.filename or len(parts) < 2:
+                continue                                    # unsafe or outside the project folder: skipped
+            if (m.external_attr >> 16) & 0o170000 == 0o120000:
+                continue                                    # a link: skipped
+            target = dest.joinpath(*parts[1:])              # drop the top folder
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(m) as src, open(target, "wb") as out:
+                shutil.copyfileobj(src, out)
+
+
 def fetch_repo(url: str, dest: Path) -> str:
-    """Download `url` into `dest`. Returns "box" or "local" (how it was done) for the log."""
+    """Download `url` into `dest`. Returns "box", "local" or "zip" (how it was done) for the log."""
     dest = Path(dest)
     if config.FETCH_IN_SANDBOX != "never" and sandbox_ready():
         try:
@@ -176,7 +253,10 @@ def fetch_repo(url: str, dest: Path) -> str:
             dest.mkdir(parents=True, exist_ok=True)
     elif config.FETCH_IN_SANDBOX == "always":
         raise FetchError("The safe download box (Docker) is not available right now. Please try again later.")
-    # git wants an empty or missing folder
     shutil.rmtree(dest, ignore_errors=True)
-    local_clone(url, dest)
-    return "local"
+    use_git = config.FETCH_METHOD == "git" or (config.FETCH_METHOD != "zip" and shutil.which("git"))
+    if use_git:
+        local_clone(url, dest)           # git wants an empty or missing folder
+        return "local"
+    zip_download(url, dest)
+    return "zip"

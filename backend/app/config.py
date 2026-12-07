@@ -7,6 +7,13 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 DATA_DIR = Path(os.getenv("DATA_DIR", "./data")).resolve()
+try:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    # Some hosts only let an app write to the temporary folder.
+    import tempfile
+    DATA_DIR = Path(tempfile.gettempdir()) / "reponza"
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
 PROJECTS_DIR = DATA_DIR / "projects"
 MAX_ZIP_BYTES = int(os.getenv("MAX_ZIP_MB", "50")) * 1024 * 1024
 MAX_FILES = int(os.getenv("MAX_FILES", "5000"))
@@ -88,3 +95,9 @@ PRACTICE_ENABLED = os.getenv("PRACTICE_ENABLED", "true").strip().lower() not in 
 # Empty = a SQLite file in DATA_DIR (fine on your own computer). On a free host the disk is wiped on every restart, so
 # put a free PostgreSQL database address here instead (e.g. from Neon): postgresql://user:password@host/dbname?sslmode=require
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+
+# How a GitHub repository is downloaded when the Docker box is not used: "auto" = `git clone` if git is installed,
+# otherwise GitHub's zip download; "git" or "zip" forces one of them. (Some hosts have no git installed.)
+FETCH_METHOD = os.getenv("FETCH_METHOD", "auto").strip().lower()
+# true when the app sits behind a host's proxy (Render, FastAPI Cloud ...): use the visitor's real address for rate limits.
+TRUST_PROXY = os.getenv("TRUST_PROXY", "false").strip().lower() in ("true", "1", "yes", "on")

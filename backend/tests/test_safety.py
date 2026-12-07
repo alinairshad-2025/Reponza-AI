@@ -366,3 +366,116 @@ def test_sql_is_translated_for_postgres_and_rows_work_like_sqlite_rows():
     assert db.to_postgres_sql("SELECT * FROM users WHERE email = ? AND id = ?") == "SELECT * FROM users WHERE email = %s AND id = %s"
     row = db.Row(zip(["id", "name"], ["u1", "Ali"]))
     assert row["name"] == "Ali" and row[0] == "u1" and tuple(row) == ("u1", "Ali") and row
+
+
+# ---------------- download without git (hosts that have no git) ----------------
+def github_zip(entries):
+    buf = io.BytesIO()
+    import zipfile
+    with zipfile.ZipFile(buf, "w") as zf:
+        for name, data in entries.items():
+            info = zipfile.ZipInfo(name)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            if isinstance(data, tuple):                       # ("symlink", target)
+                info.external_attr = (0o120777 << 16)
+                zf.writestr(info, data[1])
+            else:
+                info.external_attr = (0o100644 << 16)
+                zf.writestr(info, data)
+    return buf.getvalue()
+
+
+def mock_client(handler):
+    return httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=False)
+
+
+def test_zip_download_follows_github_redirects_and_drops_the_top_folder(tmp_path):
+    body = github_zip({"proj-abc123/app.py": "print(1)", "proj-abc123/src/util.py": "x = 1"})
+    seen = []
+
+    def handler(request):
+        seen.append(str(request.url))
+        if request.url.host == "github.com":
+            return httpx.Response(302, headers={"location": "https://codeload.github.com/a/b/zip/HEAD"})
+        return httpx.Response(200, content=body)
+    fetcher.zip_download("https://github.com/a/b", tmp_path / "repo", client=mock_client(handler))
+    assert seen[0] == "https://github.com/a/b/archive/HEAD.zip" and "codeload.github.com" in seen[1]
+    assert (tmp_path / "repo" / "app.py").read_text() == "print(1)" and (tmp_path / "repo" / "src" / "util.py").exists()
+
+
+@pytest.mark.parametrize("location", ["https://evil.example/x.zip", "http://codeload.github.com/x.zip", "https://github.com.evil.com/x.zip",
+                                      "file:///etc/passwd", "https://127.0.0.1/x.zip", "https://169.254.169.254/latest/meta-data/"])
+def test_zip_download_never_follows_a_redirect_outside_github(tmp_path, location):
+    def handler(request):
+        if request.url.host == "github.com":
+            return httpx.Response(302, headers={"location": location})
+        pytest.fail("must not contact " + str(request.url))
+    with pytest.raises(fetcher.FetchError):
+        fetcher.zip_download("https://github.com/a/b", tmp_path / "repo", client=mock_client(handler))
+
+
+def test_zip_download_not_found_and_endless_redirects(tmp_path):
+    with pytest.raises(fetcher.FetchError, match="public"):
+        fetcher.zip_download("https://github.com/a/b", tmp_path / "r1", client=mock_client(lambda r: httpx.Response(404)))
+    loop = lambda r: httpx.Response(302, headers={"location": "https://github.com/loop"})  # noqa: E731
+    with pytest.raises(fetcher.FetchError):
+        fetcher.zip_download("https://github.com/a/b", tmp_path / "r2", client=mock_client(loop))
+
+
+def test_zip_download_stops_when_the_download_is_too_big(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "MAX_REPO_MB", 1)
+    big = github_zip({"p/blob.txt": "A" * 3_000_000})                 # compresses small, but expands past the limit
+    assert len(big) < 1024 * 1024
+    with pytest.raises(fetcher.FetchError, match="too large"):
+        fetcher.zip_download("https://github.com/a/b", tmp_path / "r", client=mock_client(lambda r: httpx.Response(200, content=big)))
+    huge = b"PK" + os.urandom(2_000_000)                                # a download larger than the limit while streaming
+    with pytest.raises(fetcher.FetchError, match="too large"):
+        fetcher.zip_download("https://github.com/a/b", tmp_path / "r2", client=mock_client(lambda r: httpx.Response(200, content=huge)))
+
+
+def test_zip_download_skips_links_and_unsafe_names(tmp_path):
+    body = github_zip({"p/ok.txt": "fine", "p/link": ("symlink", "/etc/passwd"), "p/../../escape.txt": "x",
+                       "p/sub\\evil.txt": "x", "/abs.txt": "x", "toplevel.txt": "x"})
+    fetcher.zip_download("https://github.com/a/b", tmp_path / "repo", client=mock_client(lambda r: httpx.Response(200, content=body)))
+    assert sorted(p.name for p in (tmp_path / "repo").rglob("*") if p.is_file()) == ["ok.txt"]
+    assert not (tmp_path / "escape.txt").exists() and not (tmp_path / "repo" / "link").exists()
+
+
+def test_zip_download_rejects_something_that_is_not_a_zip(tmp_path):
+    with pytest.raises(fetcher.FetchError, match="not a zip"):
+        fetcher.zip_download("https://github.com/a/b", tmp_path / "r", client=mock_client(lambda r: httpx.Response(200, content=b"<html>hi</html>")))
+
+
+def test_fetch_picks_git_or_zip_by_what_is_available(tmp_path, monkeypatch):
+    monkeypatch.setattr(fetcher, "sandbox_ready", lambda: False)
+    calls = []
+    monkeypatch.setattr(fetcher, "local_clone", lambda url, dest, protocol="https": calls.append("git"))
+    monkeypatch.setattr(fetcher, "zip_download", lambda url, dest, client=None: calls.append("zip"))
+    monkeypatch.setattr(config, "FETCH_METHOD", "auto")
+    monkeypatch.setattr(fetcher.shutil, "which", lambda name: "/usr/bin/git")
+    assert fetcher.fetch_repo("https://github.com/a/b", tmp_path / "a") == "local"
+    monkeypatch.setattr(fetcher.shutil, "which", lambda name: None)                 # a host without git
+    assert fetcher.fetch_repo("https://github.com/a/b", tmp_path / "b") == "zip"
+    monkeypatch.setattr(config, "FETCH_METHOD", "zip")
+    monkeypatch.setattr(fetcher.shutil, "which", lambda name: "/usr/bin/git")
+    assert fetcher.fetch_repo("https://github.com/a/b", tmp_path / "c") == "zip"
+    assert calls == ["git", "zip", "zip"]
+
+
+def test_the_whole_import_works_with_the_zip_download(pipeline, monkeypatch):
+    body = github_zip({"proj-1/app.py": "print('hi')", "proj-1/tool.exe": "MZ", "proj-1/link": ("symlink", "/etc/passwd")})
+    monkeypatch.setattr(config, "FETCH_METHOD", "zip")
+    real = httpx.Client
+    monkeypatch.setattr(fetcher.httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(lambda r: httpx.Response(200, content=body)), follow_redirects=False))
+    r = client.post("/api/projects/github", json={"url": "https://github.com/ok/zipped"})
+    assert r.status_code == 201
+    names = [c["name"] for c in client.get(f"/api/projects/{r.json()['project_id']}/tree").json()["children"]]
+    assert names == ["app.py"]
+
+
+def test_a_folder_that_cannot_be_written_falls_back_to_the_temp_folder():
+    import subprocess as sp
+    import sys
+    code = "import os; os.environ['DATA_DIR']='/proc/no-such/place'; from app import config; print(config.DATA_DIR)"
+    out = sp.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=Path(__file__).resolve().parent.parent)
+    assert out.returncode == 0 and out.stdout.strip().endswith("reponza")

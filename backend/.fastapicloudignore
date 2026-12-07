@@ -1,0 +1,9 @@
+# Not needed on the server
+tests/
+data/
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+Dockerfile
+.dockerignore
