@@ -101,3 +101,16 @@ DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 FETCH_METHOD = os.getenv("FETCH_METHOD", "auto").strip().lower()
 # true when the app sits behind a host's proxy (Render, FastAPI Cloud ...): use the visitor's real address for rate limits.
 TRUST_PROXY = os.getenv("TRUST_PROXY", "false").strip().lower() in ("true", "1", "yes", "on")
+
+# How many embedding batches may be in flight at once while indexing. 1 = one after another (the default).
+# 2-3 can speed up indexing when Gemini answers slowly; it stays inside the same quota, so it does not help if you hit 429.
+EMBED_WORKERS = max(1, int(os.getenv("EMBED_WORKERS", "1")))
+
+# --- Staying inside Gemini's embedding quota while indexing ---
+# Free keys allow only so many texts / tokens per minute. Indexing waits between batches so the limit is not hit.
+# These are cautious defaults: look up the real limits of your key (Google AI Studio > Rate limits) and raise them
+# if your quota is bigger (0 = no limit).
+EMBED_TEXTS_PER_MIN = int(os.getenv("EMBED_TEXTS_PER_MIN", "90"))
+EMBED_TOKENS_PER_MIN = int(os.getenv("EMBED_TOKENS_PER_MIN", "20000"))
+# Remember the vector of every text we have embedded, so the same code is never sent to Gemini twice.
+EMBED_CACHE = os.getenv("EMBED_CACHE", "true").strip().lower() not in ("false", "0", "no", "off")

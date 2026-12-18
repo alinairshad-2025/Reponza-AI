@@ -8,7 +8,7 @@ python -m venv .venv
 .venv\Scripts\activate           # Windows   (Mac/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
 copy .env.example .env           # then put your key:  GEMINI_API_KEY=...
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --reload-dir app --port 8000
 ```
 
 API docs: http://localhost:8000/docs  |  Tests: `pytest -q` (no API key needed)

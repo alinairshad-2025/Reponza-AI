@@ -1,6 +1,7 @@
 """Repository ingestion: clone a GitHub repo or extract an uploaded ZIP."""
 import json
 import logging
+import time
 import re
 import shutil
 import subprocess
@@ -69,12 +70,14 @@ def clone_github(url: str) -> str:
     project_id, root = new_project_dir(repo_name)
     repo = root / "repo"
     try:
+        t0 = time.monotonic()
         how = fetcher.fetch_repo(clean_url, repo)
+        t_fetch = time.monotonic() - t0
         report = repoguard.scan_tree(repo)
         _record_guard(root, report, how)
-        log.info("Opened %s/%s: downloaded in the %s, %d files kept, %d programs and %d links removed",
-                 owner, repo_name, "Docker box" if how == "box" else "hardened local clone (no Docker box)",
-                 report.files, report.removed_programs, report.removed_links)
+        log.info("Opened %s/%s: downloaded by %s (%.1fs) and scanned (%.1fs), %d files kept, %d programs and %d links removed",
+                 owner, repo_name, {"box": "Docker box", "zip": "GitHub zip"}.get(how, "git clone"),
+                 t_fetch, time.monotonic() - t0 - t_fetch, report.files, report.removed_programs, report.removed_links)
     except fetcher.FetchError as e:
         shutil.rmtree(root, ignore_errors=True)
         raise IngestError(str(e))

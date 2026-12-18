@@ -1,13 +1,16 @@
 """Builds the search index for a project (chunk -> embed -> store) and tracks progress."""
 import json
 import logging
+import os
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PurePosixPath
 
 import numpy as np
 
 from app import config
-from app.services import chunker, ingest, llm, scanner, vectorstore
+from app.services import embedcache, chunker, ingest, llm, scanner, vectorstore
 from app.services.filters import language_of
 
 log = logging.getLogger("reponza.indexer")
@@ -34,11 +37,20 @@ def read_status(project_id: str) -> dict:
         return {"state": "not_indexed"}
 
 
+_status_lock = threading.Lock()
+
+
 def _write_status(project_id: str, **fields) -> dict:
-    status = read_status(project_id)
-    status.update(fields)
-    _status_path(project_id).write_text(json.dumps(status), encoding="utf-8")
-    return status
+    """Read-change-write of status.json. The lock keeps threads from overwriting each other, and the file is
+    replaced in one step so that a page asking for the status never sees a half-written file."""
+    with _status_lock:
+        status = read_status(project_id)
+        status.update(fields)
+        path = _status_path(project_id)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(status), encoding="utf-8")
+        os.replace(tmp, path)
+        return status
 
 
 def mark_started(project_id: str) -> None:
@@ -48,7 +60,7 @@ def mark_started(project_id: str) -> None:
         raise IndexBusy()
     _write_status(
         project_id, state="indexing", done=0, total=0, error=None,
-        truncated=False, chunk_count=0, started_at=time.time(),
+        truncated=False, chunk_count=0, partial=False, partial_reason=None, started_at=time.time(),
     )
 
 
@@ -80,26 +92,78 @@ def collect_chunks(repo) -> tuple[list[chunker.Chunk], bool]:
     return chunks, truncated
 
 
+def _save_partial(project_id: str, chunks, vectors: dict, truncated: bool, reason: str) -> None:
+    """The quota ran out half way: keep what we have so the project can already answer questions."""
+    have = sorted(vectors)
+    vectorstore.save(project_id, [chunks[i] for i in have], np.vstack([vectors[i] for i in have]))
+    _write_status(project_id, state="ready", partial=True, partial_reason=reason, chunk_count=len(have),
+                  total=len(chunks), done=len(have), truncated=truncated, finished_at=time.time())
+    log.warning("Indexed only part of %s: %d of %d chunks (%s)", project_id[:8], len(have), len(chunks), reason)
+
+
 def run_index(project_id: str) -> None:
     """Runs in a background thread. Never raises; problems go into status.json."""
+    chunks: list = []
+    truncated = False
+    vectors: dict[int, np.ndarray] = {}
     try:
+        t0 = time.monotonic()
         repo = ingest.project_repo_path(project_id)
         chunks, truncated = collect_chunks(repo)
+        t_collect = time.monotonic() - t0
         if not chunks:
             _write_status(project_id, state="error", error="No readable source files found to index.")
             return
         _write_status(project_id, total=len(chunks), truncated=truncated)
 
-        client = llm.get_llm()
-        parts = []
-        for start in range(0, len(chunks), config.EMBED_BATCH):
-            batch = chunks[start:start + config.EMBED_BATCH]
-            parts.append(client.embed([c.embed_text() for c in batch], "RETRIEVAL_DOCUMENT"))
-            _write_status(project_id, done=min(start + config.EMBED_BATCH, len(chunks)))
+        # Texts we already have a vector for (same code indexed before, or an earlier try that stopped half way)
+        # are not sent to Gemini again.
+        texts = [c.embed_text() for c in chunks]
+        keys = [embedcache.key(t) for t in texts]
+        known = embedcache.get_many(keys)
+        for i, k in enumerate(keys):
+            if k in known:
+                vectors[i] = known[k]
+        todo = [i for i in range(len(chunks)) if i not in vectors]
+        done = len(vectors)
+        _write_status(project_id, done=done)
 
-        vectorstore.save(project_id, chunks, np.vstack(parts))
-        _write_status(project_id, state="ready", chunk_count=len(chunks), finished_at=time.time())
-    except (llm.LLMError, ingest.IngestError) as e:
+        client = llm.get_llm() if todo else None
+        batches = [todo[s:s + config.EMBED_BATCH] for s in range(0, len(todo), config.EMBED_BATCH)]
+
+        def embed_batch(idx):
+            nonlocal done
+            new = client.embed([texts[i] for i in idx], "RETRIEVAL_DOCUMENT")
+            embedcache.put_many([(keys[i], new[n]) for n, i in enumerate(idx)])   # saved at once, even if a later batch fails
+            with _status_lock:
+                for n, i in enumerate(idx):
+                    vectors[i] = new[n]
+                done += len(idx)                    # progress for the "Indexing 32%" chip
+                finished = done
+            _write_status(project_id, done=min(finished, len(chunks)))
+
+        t1 = time.monotonic()
+        if config.EMBED_WORKERS > 1 and len(batches) > 1:
+            with ThreadPoolExecutor(max_workers=config.EMBED_WORKERS) as pool:
+                list(pool.map(embed_batch, batches))
+        else:
+            for b in batches:
+                embed_batch(b)
+        t_embed = time.monotonic() - t1
+
+        vectorstore.save(project_id, chunks, np.vstack([vectors[i] for i in range(len(chunks))]))
+        _write_status(project_id, state="ready", partial=False, partial_reason=None,
+                      chunk_count=len(chunks), finished_at=time.time())
+        log.info("Indexed %s: %d chunks (%d already known, %d sent to Gemini in %d batches, %d at once). "
+                 "Reading files %.1fs, Gemini embeddings %.1fs, total %.1fs",
+                 project_id[:8], len(chunks), len(chunks) - len(todo), len(todo), len(batches), config.EMBED_WORKERS,
+                 t_collect, t_embed, time.monotonic() - t0)
+    except llm.LLMError as e:
+        if vectors:                                  # some of it worked: usable now, the rest can be added later
+            _save_partial(project_id, chunks, vectors, truncated, str(e))
+        else:
+            _write_status(project_id, state="error", error=str(e))
+    except ingest.IngestError as e:
         _write_status(project_id, state="error", error=str(e))
     except Exception:  # noqa: BLE001
         log.exception("Indexing failed for %s", project_id)

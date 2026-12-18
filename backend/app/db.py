@@ -35,6 +35,10 @@ CREATE TABLE IF NOT EXISTS project_owners (
     project_id TEXT PRIMARY KEY,
     user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE
 );
+CREATE TABLE IF NOT EXISTS embed_cache (
+    key TEXT PRIMARY KEY,
+    vec BLOB NOT NULL
+);
 """
 
 _SCHEMA_POSTGRES = [
@@ -48,6 +52,7 @@ _SCHEMA_POSTGRES = [
         id BIGSERIAL PRIMARY KEY, at TEXT NOT NULL, user_id TEXT, kind TEXT NOT NULL, detail TEXT NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS project_owners (
         project_id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE)""",
+    "CREATE TABLE IF NOT EXISTS embed_cache (key TEXT PRIMARY KEY, vec BYTEA NOT NULL)",
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google ON users(google_sub) WHERE google_sub IS NOT NULL",
 ]
 

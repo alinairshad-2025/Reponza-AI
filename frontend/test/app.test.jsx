@@ -298,6 +298,17 @@ describe("workspace", () => {
     expect(screen.getByText(/Only the first 3 sections/)).toBeInTheDocument();
   });
 
+  it("lets you ask questions on a partly indexed project and offers to index the rest", async () => {
+    openProject();
+    mockBackend({ states: [{ state: "ready", partial: true, chunk_count: 96, total: 300, partial_reason: "Gemini's daily free limit is used up." }] });
+    render(<App />);
+    expect(await screen.findByText("Partly ready", { selector: ".chip" })).toBeInTheDocument();
+    expect(screen.getByText(/Partly indexed: 96 of 300 sections/)).toHaveTextContent("daily free limit");
+    expect(screen.getByLabelText("Your question")).toBeEnabled();                 // the chat works on what is indexed
+    await userEvent.click(screen.getByRole("button", { name: "Index the rest" }));
+    expect(calls).toContain(`POST /api/projects/${ID}/index`);
+  });
+
   it("shows indexing errors with a retry button", async () => {
     openProject(); mockBackend({ states: [{ state: "error", error: "Gemini rate limit / free quota reached." }] });
     render(<App />);

@@ -21,7 +21,10 @@ function statusChip(status, error) {
   if (error) return { tone: "error", text: "Offline", title: "Backend not reachable" };
   if (!status) return { tone: "wait", text: "Checking", title: "Checking the project" };
   switch (status.state) {
-    case "ready": return { tone: "ready", text: "Ready", title: "Ready for questions" };
+    case "ready":
+      return status.partial
+        ? { tone: "wait", text: "Partly ready", title: `${status.chunk_count} of ${status.total} sections are indexed. You can already ask questions.` }
+        : { tone: "ready", text: "Ready", title: "Ready for questions" };
     case "indexing":
       return status.total
         ? { tone: "wait", text: `Indexing ${Math.round((status.done / status.total) * 100)}%`, title: `Indexing ${status.done} of ${status.total} sections` }
@@ -157,7 +160,13 @@ export default function Workspace({ projectId, theme, onToggleTheme, onNewProjec
       )}
       {statusError && <p className="banner banner-error banner-bar" role="alert">{statusError}</p>}
       {loadError && <p className="banner banner-error banner-bar" role="alert">{loadError}</p>}
-      {ready && status.truncated && (
+      {ready && status.partial && (
+        <p className="banner banner-info banner-bar" role="status">
+          Partly indexed: {status.chunk_count} of {status.total} sections, so answers may miss parts of this project. {status.partial_reason}
+          <button type="button" className="btn btn-small" onClick={start}>Index the rest</button>
+        </p>
+      )}
+      {ready && status.truncated && !status.partial && (
         <p className="banner banner-info banner-bar" role="status">Only the first {status.chunk_count} sections of code were indexed, so my answers may miss parts of this project.</p>
       )}
 
